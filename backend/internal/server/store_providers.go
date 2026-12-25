@@ -255,6 +255,10 @@ func (s *GormStore) DeleteProvider(id string) error {
 		if err := tx.Model(&ProviderResource{}).Clauses(clause.Locking{Strength: "UPDATE"}).Where("provider_id = ?", id).Order("id").Pluck("id", &resourceIDs).Error; err != nil {
 			return err
 		}
+		var routeModels []string
+		if err := tx.Model(&ModelRoute{}).Where("provider_id = ?", id).Pluck("model_name", &routeModels).Error; err != nil {
+			return err
+		}
 		if err := tx.Where("provider_id = ?", id).Delete(&ModelRoute{}).Error; err != nil {
 			return err
 		}
@@ -282,6 +286,9 @@ func (s *GormStore) DeleteProvider(id string) error {
 			return err
 		}
 		if err := tx.Where("provider_id = ?", id).Delete(&ProviderResource{}).Error; err != nil {
+			return err
+		}
+		if err := deleteProviderMonitors(tx, id, resourceIDs, routeModels); err != nil {
 			return err
 		}
 		return tx.Delete(&provider).Error

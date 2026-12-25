@@ -155,6 +155,105 @@ func TestDefaultMonitorsAreAutoDiscovered(t *testing.T) {
 	}
 }
 
+func TestDeleteProviderRemovesDependentDefaultMonitors(t *testing.T) {
+	store := NewMemoryStore()
+	if err := BootstrapBaseData(store); err != nil {
+		t.Fatal(err)
+	}
+	deletedProvider := store.AddProvider(Provider{
+		ID:       "prv_health_delete",
+		Name:     "Health Delete Provider",
+		Type:     ProviderMock,
+		Status:   StatusActive,
+		Healthy:  true,
+		Priority: 1,
+	})
+	deletedResource, err := store.AddProviderResource(ProviderResource{
+		ID:           "rsrc_health_delete",
+		ProviderID:   deletedProvider.ID,
+		Name:         "Health Delete Resource",
+		ResourceType: "mock",
+		Status:       StatusActive,
+		Healthy:      true,
+		Priority:     1,
+		Weight:       100,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	keptProvider := store.AddProvider(Provider{
+		ID:       "prv_health_keep",
+		Name:     "Health Keep Provider",
+		Type:     ProviderMock,
+		Status:   StatusActive,
+		Healthy:  true,
+		Priority: 2,
+	})
+	keptResource, err := store.AddProviderResource(ProviderResource{
+		ID:           "rsrc_health_keep",
+		ProviderID:   keptProvider.ID,
+		Name:         "Health Keep Resource",
+		ResourceType: "mock",
+		Status:       StatusActive,
+		Healthy:      true,
+		Priority:     2,
+		Weight:       100,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, modelName := range []string{"health-shared-model", "health-deleted-model"} {
+		store.AddModel(Model{
+			ID:       "mdl_" + modelName,
+			Name:     modelName,
+			Family:   "test",
+			Modality: "chat",
+			Status:   StatusActive,
+		})
+	}
+	for _, route := range []ModelRoute{
+		{ID: "route_health_deleted_shared", ModelName: "health-shared-model", ProviderID: deletedProvider.ID, ProviderResourceID: deletedResource.ID, ProviderModel: "upstream-shared", Priority: 1, Weight: 100, Status: StatusActive},
+		{ID: "route_health_deleted_only", ModelName: "health-deleted-model", ProviderID: deletedProvider.ID, ProviderResourceID: deletedResource.ID, ProviderModel: "upstream-deleted", Priority: 1, Weight: 100, Status: StatusActive},
+		{ID: "route_health_kept_shared", ModelName: "health-shared-model", ProviderID: keptProvider.ID, ProviderResourceID: keptResource.ID, ProviderModel: "upstream-shared", Priority: 2, Weight: 100, Status: StatusActive},
+	} {
+		store.AddRoute(route)
+	}
+	app := New(store).Handler()
+	resp := doJSON(t, app, http.MethodGet, "/api/admin/resources/monitors", nil, "")
+	if resp.Code != http.StatusOK {
+		t.Fatalf("default monitor list failed: %d %s", resp.Code, resp.Body)
+	}
+	if got := len(store.ListResources("monitors")); got != 6 {
+		t.Fatalf("expected two provider, two resource, and two model monitors, got %d", got)
+	}
+
+	resp = doJSON(t, app, http.MethodDelete, "/api/admin/providers/"+deletedProvider.ID, nil, "")
+	if resp.Code != http.StatusNoContent {
+		t.Fatalf("provider delete failed: %d %s", resp.Code, resp.Body)
+	}
+	resp = doJSON(t, app, http.MethodGet, "/api/admin/resources/monitors", nil, "")
+	if resp.Code != http.StatusOK {
+		t.Fatalf("default monitor list after delete failed: %d %s", resp.Code, resp.Body)
+	}
+
+	monitorKeys := map[string]bool{}
+	for _, monitor := range store.ListResources("monitors") {
+		monitorKeys[monitorTargetKey(monitor.Fields)] = true
+	}
+	for _, key := range []string{
+		"provider:" + keptProvider.ID,
+		"resource:" + keptResource.ID,
+		"model:health-shared-model",
+	} {
+		if !monitorKeys[key] {
+			t.Fatalf("provider deletion removed a live monitor target %q: %+v", key, monitorKeys)
+		}
+	}
+	if len(monitorKeys) != 3 {
+		t.Fatalf("provider deletion left stale default monitors: %+v", monitorKeys)
+	}
+}
+
 func TestDefaultAlertRulesAreAutoDiscovered(t *testing.T) {
 	store := NewMemoryStore()
 	app := New(store).Handler()

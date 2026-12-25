@@ -153,6 +153,52 @@ func (s *GormStore) DeleteTeam(id string) error {
 	})
 }
 
+func deleteProviderMonitors(tx *gorm.DB, providerID string, resourceIDs []string, removedModels []string) error {
+	var monitors []AdminResource
+	if err := tx.Where("kind = ?", "monitors").Find(&monitors).Error; err != nil {
+		return err
+	}
+	resources := make(map[string]bool, len(resourceIDs))
+	for _, id := range resourceIDs {
+		resources[id] = true
+	}
+	removedModelSet := make(map[string]bool, len(removedModels))
+	for _, modelName := range removedModels {
+		if modelName = strings.TrimSpace(modelName); modelName != "" {
+			removedModelSet[modelName] = true
+		}
+	}
+	if len(removedModelSet) > 0 {
+		modelNames := make([]string, 0, len(removedModelSet))
+		for modelName := range removedModelSet {
+			modelNames = append(modelNames, modelName)
+		}
+		var activeModelNames []string
+		if err := tx.Model(&ModelRoute{}).Where("TRIM(model_name) IN ? AND status = ?", modelNames, StatusActive).Pluck("model_name", &activeModelNames).Error; err != nil {
+			return err
+		}
+		for _, modelName := range activeModelNames {
+			delete(removedModelSet, strings.TrimSpace(modelName))
+		}
+	}
+	var monitorIDs []string
+	for _, monitor := range monitors {
+		key := monitorTargetKey(monitor.Fields)
+		switch {
+		case key == "provider:"+providerID:
+			monitorIDs = append(monitorIDs, monitor.ID)
+		case strings.HasPrefix(key, "resource:") && resources[strings.TrimPrefix(key, "resource:")]:
+			monitorIDs = append(monitorIDs, monitor.ID)
+		case strings.HasPrefix(key, "model:") && removedModelSet[strings.TrimPrefix(key, "model:")]:
+			monitorIDs = append(monitorIDs, monitor.ID)
+		}
+	}
+	if len(monitorIDs) == 0 {
+		return nil
+	}
+	return tx.Where("kind = ? AND id IN ?", "monitors", monitorIDs).Delete(&AdminResource{}).Error
+}
+
 func (s *GormStore) RunMonitor(id string) (MonitorRunResult, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
