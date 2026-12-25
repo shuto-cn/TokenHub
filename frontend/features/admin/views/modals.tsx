@@ -38,6 +38,7 @@ export function IdentityProviderEditModal({
   const templateKey = inferIdentityProviderTemplateKey(values, identityProviderTemplates);
   const template = identityProviderTemplateByKey(templateKey, identityProviderTemplates);
   const platformClientSecretRequired = template.key === "dingtalk" || template.key === "feishu" || template.key === "wecom";
+  const usesOIDCDiscovery = values.provider_type?.trim().toLowerCase() === "oidc" && Boolean(values.issuer_url?.trim());
   const clientIDLabel = template.key === "dingtalk" ? "App Key" : template.key === "feishu" ? "App ID" : template.key === "wecom" ? "Corp ID" : "Client ID";
   const clientSecretLabel = template.key === "wecom" ? "Corp Secret" : template.key === "dingtalk" || template.key === "feishu" ? "App Secret" : "Client Secret";
   const requiredFields = template.key === "dingtalk"
@@ -46,7 +47,9 @@ export function IdentityProviderEditModal({
       ? "App ID、App Secret"
       : template.key === "wecom"
         ? "Corp ID、Corp Secret、Agent ID"
-        : "Client ID、授权端点、Token 端点、用户信息端点";
+        : values.provider_type?.trim().toLowerCase() === "oidc"
+          ? "Client ID、Issuer URL（或端点）"
+          : "Client ID、授权端点、Token 端点、用户信息端点";
   const connectionComplete = Boolean(
     values.name?.trim() &&
     values.provider_type?.trim() &&
@@ -54,7 +57,7 @@ export function IdentityProviderEditModal({
     (!platformClientSecretRequired || values.client_secret?.trim()) &&
     (template.key !== "wecom" || values.agent_id?.trim()),
   );
-  const endpointsComplete = Boolean(values.authorize_url?.trim() && values.token_url?.trim() && values.userinfo_url?.trim());
+  const endpointsComplete = Boolean(values.authorize_url?.trim() && values.token_url?.trim() && values.userinfo_url?.trim()) || usesOIDCDiscovery;
   const canFinish = connectionComplete && endpointsComplete;
   const advancedRequired = !endpointsComplete;
   const wizardSteps = [
@@ -207,9 +210,9 @@ export function IdentityProviderEditModal({
   function renderAdvancedFields() {
     return (
       <div className="identity-provider-grid">
-        {renderField("authorize_url", { required: creating })}
-        {renderField("token_url", { required: creating })}
-        {renderField("userinfo_url", { required: creating })}
+        {renderField("authorize_url", { required: creating && !usesOIDCDiscovery })}
+        {renderField("token_url", { required: creating && !usesOIDCDiscovery })}
+        {renderField("userinfo_url", { required: creating && !usesOIDCDiscovery })}
         {renderField("userdetail_url")}
         {renderField("scopes")}
         {renderField("username_claim")}

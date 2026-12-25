@@ -43,16 +43,41 @@ func identityProviderTemplateKey(provider AdminResource) string {
 	return ""
 }
 
-func identityProviderPlatformConfigurationComplete(provider AdminResource) bool {
+// identityProviderMissingLoginFields returns the fields an active OIDC or
+// OAuth2 identity provider must define before it can be offered on the login
+// page. Both provider validation and the login filter call this helper so a
+// saved provider cannot silently disappear from the sign-in page.
+func identityProviderMissingLoginFields(provider AdminResource) []string {
+	providerType := strings.ToLower(strings.TrimSpace(stringField(provider.Fields, "provider_type")))
+	if providerType != "oidc" && providerType != "oauth2" {
+		return nil
+	}
+	missing := []string{}
+	required := []string{"client_id", "authorize_url", "token_url", "userinfo_url"}
+	if providerType == "oidc" && strings.TrimSpace(stringField(provider.Fields, "issuer_url")) != "" {
+		// OIDC providers with an issuer can discover their endpoints at login
+		// time, so only the client identifier must be configured explicitly.
+		required = []string{"client_id"}
+	}
+	for _, field := range required {
+		if strings.TrimSpace(stringField(provider.Fields, field)) == "" {
+			missing = append(missing, field)
+		}
+	}
 	switch identityProviderTemplateKey(provider) {
 	case identityProviderDingTalk, identityProviderFeishu:
-		return strings.TrimSpace(stringField(provider.Fields, "client_secret")) != ""
+		if strings.TrimSpace(stringField(provider.Fields, "client_secret")) == "" {
+			missing = append(missing, "client_secret")
+		}
 	case identityProviderWeCom:
-		return strings.TrimSpace(stringField(provider.Fields, "client_secret")) != "" &&
-			strings.TrimSpace(stringField(provider.Fields, "agent_id")) != ""
-	default:
-		return true
+		if strings.TrimSpace(stringField(provider.Fields, "client_secret")) == "" {
+			missing = append(missing, "client_secret")
+		}
+		if strings.TrimSpace(stringField(provider.Fields, "agent_id")) == "" {
+			missing = append(missing, "agent_id")
+		}
 	}
+	return missing
 }
 
 func buildIdentityProviderAuthorizeURL(provider AdminResource, redirectURI string, state string, codeChallenge string) (string, error) {

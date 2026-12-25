@@ -174,6 +174,15 @@ func isPayloadTooLarge(err error) bool {
 	return AsHTTPError(err).Status == http.StatusRequestEntityTooLarge
 }
 
+// noStoreResponse prevents browsers and intermediaries from caching
+// authentication responses, including redirects that carry one-time codes.
+func noStoreResponse(handler http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		handler(w, r)
+	}
+}
+
 func writeJSON(w http.ResponseWriter, status int, value any) {
 	w.Header().Set("content-type", "application/json")
 	w.WriteHeader(status)

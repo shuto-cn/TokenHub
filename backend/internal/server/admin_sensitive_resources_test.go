@@ -23,6 +23,9 @@ func TestSensitiveAdminResourceResponsesAndAuditSnapshotsAreRedacted(t *testing.
 			"provider_type": "oauth2",
 			"client_id":     "identity-client-id",
 			"client_secret": identitySecrets["client_secret"],
+			"authorize_url": "https://idp.example.test/authorize",
+			"token_url":     "https://idp.example.test/token",
+			"userinfo_url":  "https://idp.example.test/userinfo",
 		},
 	}, "sensitive-resource-admin")
 	if identityCreate.Code != http.StatusCreated {
@@ -75,6 +78,9 @@ func TestSensitiveAdminResourceResponsesAndAuditSnapshotsAreRedacted(t *testing.
 			"provider_type": "oauth2",
 			"client_id":     "identity-client-id",
 			"client_secret": adminResourceSecretASCIIMask,
+			"authorize_url": "https://idp.example.test/authorize",
+			"token_url":     "https://idp.example.test/token",
+			"userinfo_url":  "https://idp.example.test/userinfo",
 		},
 	}, "sensitive-resource-admin")
 	if identityPatch.Code != http.StatusOK {

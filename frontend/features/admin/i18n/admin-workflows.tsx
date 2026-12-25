@@ -19,6 +19,7 @@ export const adminWorkflowTranslations = {
     "已隐藏无权限数据：{summary}。当前页面只展示你有权限查看的内容。": "Hidden due to insufficient permission: {summary}. This page only shows content you can access.",
     "{seconds}s 后可关闭": "Close in {seconds}s",
     "第 {start}-{end} 条，共 {total} 条": "{start}-{end} of {total}",
+    "Client ID、Issuer URL（或端点）": "Client ID, Issuer URL (or endpoints)",
   },
   ja: {
     "SSO": "SSO",
@@ -40,5 +41,6 @@ export const adminWorkflowTranslations = {
     "已隐藏无权限数据：{summary}。当前页面只展示你有权限查看的内容。": "権限不足のため非表示: {summary}。このページにはアクセス可能な内容のみ表示します。",
     "{seconds}s 后可关闭": "{seconds} 秒後に閉じる",
     "第 {start}-{end} 条，共 {total} 条": "{start}-{end} / {total} 件",
+    "Client ID、Issuer URL（或端点）": "Client ID、Issuer URL（またはエンドポイント）",
   },
 } satisfies Record<"en" | "ja", Record<string, string>>;

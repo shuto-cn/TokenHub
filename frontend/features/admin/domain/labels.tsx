@@ -392,6 +392,7 @@ export function actionLabel(action: string) {
     confirm: "确认",
     reject: "驳回",
     export: "导出",
+    oauth_login: "OAuth 登录",
   };
   return tx(labels[action] ?? action);
 }
@@ -408,6 +409,7 @@ export function resourceTypeLabel(type: string) {
     "quota-policies": "项目额度",
     "security-policies": "安全策略",
     "alert-rules": "告警规则",
+    "identity-providers": "身份源",
   };
   return tx(labels[type] ?? type);
 }

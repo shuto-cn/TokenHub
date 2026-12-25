@@ -982,6 +982,9 @@ func (s *Server) canAccessQuotaPolicy(user AdminUser, item AdminResource) bool {
 }
 
 func (s *Server) validateScopedResourceMutation(user AdminUser, kind string, resourceID string, req AdminResource) error {
+	if kind == "identity-providers" {
+		return s.validateIdentityProviderMutation(resourceID, req)
+	}
 	if kind == routingPolicyResourceKind {
 		return s.validateScopedRoutingPolicyMutation(resourceID, req)
 	}
@@ -1044,6 +1047,37 @@ func (s *Server) validateScopedResourceMutation(user AdminUser, kind string, res
 		return NewHTTPError(http.StatusForbidden, "quota_forbidden", "Quota policy must belong to a manageable project")
 	}
 	return nil
+}
+
+func (s *Server) validateIdentityProviderMutation(resourceID string, req AdminResource) error {
+	effective := req
+	if resourceID != "" {
+		existing, err := s.findResource("identity-providers", resourceID)
+		if err != nil {
+			return err
+		}
+		if effective.Name == "" {
+			effective.Name = existing.Name
+		}
+		if effective.Status == "" {
+			effective.Status = existing.Status
+		}
+		if effective.Fields == nil {
+			effective.Fields = existing.Fields
+		}
+	}
+	if effective.Status == "" {
+		effective.Status = StatusActive
+	}
+	if effective.Status != StatusActive {
+		return nil
+	}
+	missing := identityProviderMissingLoginFields(effective)
+	if len(missing) == 0 {
+		return nil
+	}
+	return NewHTTPError(http.StatusBadRequest, "identity_provider_incomplete",
+		"Active identity provider is missing required fields: "+strings.Join(missing, ", "))
 }
 
 func (s *Server) validateProjectMemberMutation(user AdminUser, resourceID string, req AdminResource) error {

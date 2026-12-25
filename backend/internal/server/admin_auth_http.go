@@ -131,6 +131,11 @@ func (s *Server) handleAdminOAuthStart(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, NewHTTPError(404, "identity_provider_not_found", "Identity provider not found"))
 		return
 	}
+	provider, err := resolveIdentityProviderEndpoints(r.Context(), provider)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
 	authorizeURL := strings.TrimSpace(stringField(provider.Fields, "authorize_url"))
 	clientID := strings.TrimSpace(stringField(provider.Fields, "client_id"))
 	if authorizeURL == "" || clientID == "" {
@@ -196,20 +201,25 @@ func (s *Server) handleAdminOAuthCallback(w http.ResponseWriter, r *http.Request
 	state := strings.TrimSpace(r.URL.Query().Get("state"))
 	bindingCookie, err := r.Cookie(adminOAuthStateCookieName(state))
 	if err != nil || strings.TrimSpace(bindingCookie.Value) == "" {
+		logAdminOAuthCallbackFailure("", "state", "invalid_oauth_state", http.StatusBadRequest)
 		writeError(w, r, NewHTTPError(400, "invalid_oauth_state", "OAuth state is invalid or expired"))
 		return
 	}
 	flow, ok, err := s.store.ConsumeAdminOAuthFlow(state, bindingCookie.Value)
 	if err != nil {
+		httpErr := AsHTTPError(err)
+		logAdminOAuthCallbackFailure("", "state", httpErr.Code, httpErr.Status)
 		writeError(w, r, err)
 		return
 	}
 	if !ok {
+		logAdminOAuthCallbackFailure("", "state", "invalid_oauth_state", http.StatusBadRequest)
 		writeError(w, r, NewHTTPError(400, "invalid_oauth_state", "OAuth state is invalid or expired"))
 		return
 	}
 	clearAdminOAuthBindingCookie(w, adminOAuthStateCookieName(state), oauthBindingCookiePath(flow.RedirectURI), flow.CookieSecure)
 	if providerError := strings.TrimSpace(r.URL.Query().Get("error")); providerError != "" {
+		logAdminOAuthCallbackFailure(flow.ProviderID, "provider", "provider_error", http.StatusFound)
 		http.Redirect(w, r, oauthRedirectWithError(flow.ReturnURL, "provider_error"), http.StatusFound)
 		return
 	}
@@ -218,33 +228,48 @@ func (s *Server) handleAdminOAuthCallback(w http.ResponseWriter, r *http.Request
 		code = strings.TrimSpace(r.URL.Query().Get("authCode"))
 	}
 	if code == "" {
+		logAdminOAuthCallbackFailure(flow.ProviderID, "authorization_code", "missing_code", http.StatusFound)
 		http.Redirect(w, r, oauthRedirectWithError(flow.ReturnURL, "missing_code"), http.StatusFound)
 		return
 	}
 	provider, ok := s.findActiveOAuthIdentityProvider(flow.ProviderID)
 	if !ok {
+		logAdminOAuthCallbackFailure(flow.ProviderID, "provider", "identity_provider_not_found", http.StatusFound)
 		http.Redirect(w, r, oauthRedirectWithError(flow.ReturnURL, "identity_provider_not_found"), http.StatusFound)
+		return
+	}
+	provider, err = resolveIdentityProviderEndpoints(r.Context(), provider)
+	if err != nil {
+		httpErr := AsHTTPError(err)
+		logAdminOAuthCallbackFailure(provider.ID, "discovery", httpErr.Code, httpErr.Status)
+		http.Redirect(w, r, oauthRedirectWithError(flow.ReturnURL, "token_exchange_failed"), http.StatusFound)
 		return
 	}
 	token, err := s.exchangeOAuthCode(r.Context(), provider, code, flow.RedirectURI, flow.ProviderCodeVerifier)
 	if err != nil {
 		httpErr := AsHTTPError(err)
-		log.Printf("oauth token exchange failed provider_id=%s redirect_uri=%s error_code=%s status=%d", provider.ID, flow.RedirectURI, httpErr.Code, httpErr.Status)
+		logAdminOAuthCallbackFailure(provider.ID, "token_exchange", httpErr.Code, httpErr.Status)
 		http.Redirect(w, r, oauthRedirectWithError(flow.ReturnURL, "token_exchange_failed"), http.StatusFound)
 		return
 	}
 	claims, err := s.fetchOAuthUserInfo(r.Context(), provider, token.AccessToken, code)
 	if err != nil {
+		httpErr := AsHTTPError(err)
+		logAdminOAuthCallbackFailure(provider.ID, "userinfo", httpErr.Code, httpErr.Status)
 		http.Redirect(w, r, oauthRedirectWithError(flow.ReturnURL, "userinfo_failed"), http.StatusFound)
 		return
 	}
 	user, err := s.upsertOAuthAdminUser(provider, claims)
 	if err != nil {
+		httpErr := AsHTTPError(err)
+		logAdminOAuthCallbackFailure(provider.ID, "user_sync", httpErr.Code, httpErr.Status)
 		http.Redirect(w, r, oauthRedirectWithError(flow.ReturnURL, "user_sync_failed"), http.StatusFound)
 		return
 	}
 	exchangeCode, err := randomHex(32)
 	if err != nil {
+		httpErr := AsHTTPError(err)
+		logAdminOAuthCallbackFailure(provider.ID, "session", httpErr.Code, httpErr.Status)
 		http.Redirect(w, r, oauthRedirectWithError(flow.ReturnURL, "session_failed"), http.StatusFound)
 		return
 	}
@@ -254,10 +279,24 @@ func (s *Server) handleAdminOAuthCallback(w http.ResponseWriter, r *http.Request
 		UserID:        user.ID,
 		CreatedAt:     time.Now().UTC(),
 	}); err != nil {
+		httpErr := AsHTTPError(err)
+		logAdminOAuthCallbackFailure(provider.ID, "session", httpErr.Code, httpErr.Status)
 		http.Redirect(w, r, oauthRedirectWithError(flow.ReturnURL, "session_failed"), http.StatusFound)
 		return
 	}
+	s.recordAdminAudit(r, user, "oauth_login", "identity-providers", provider.ID, "", map[string]any{
+		"provider_id":   provider.ID,
+		"provider_type": strings.ToLower(strings.TrimSpace(stringField(provider.Fields, "provider_type"))),
+	})
 	http.Redirect(w, r, oauthRedirectWithCode(flow.ReturnURL, exchangeCode), http.StatusFound)
+}
+
+func logAdminOAuthCallbackFailure(providerID string, stage string, errorCode string, status int) {
+	providerID = strings.TrimSpace(providerID)
+	if providerID == "" {
+		providerID = "unknown"
+	}
+	log.Printf("oauth callback failed provider_id=%s stage=%s error_code=%s status=%d", providerID, stage, errorCode, status)
 }
 
 func (s *Server) handleAdminOAuthExchange(w http.ResponseWriter, r *http.Request) {
@@ -305,13 +344,7 @@ func (s *Server) activeOAuthIdentityProviders() []AdminResource {
 		if providerType != "oidc" && providerType != "oauth2" {
 			continue
 		}
-		if strings.TrimSpace(stringField(item.Fields, "authorize_url")) == "" ||
-			strings.TrimSpace(stringField(item.Fields, "token_url")) == "" ||
-			strings.TrimSpace(stringField(item.Fields, "userinfo_url")) == "" ||
-			strings.TrimSpace(stringField(item.Fields, "client_id")) == "" {
-			continue
-		}
-		if !identityProviderPlatformConfigurationComplete(item) {
+		if len(identityProviderMissingLoginFields(item)) > 0 {
 			continue
 		}
 		items = append(items, item)
