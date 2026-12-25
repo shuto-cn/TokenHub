@@ -792,38 +792,6 @@
   background: color-mix(in srgb, var(--accent) 7%, var(--surface));
 }
 
-.top-scope-pill {
-  min-width: 0;
-  height: 36px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 0 10px 0 7px;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  background: var(--surface);
-}
-
-.top-scope-pill span {
-  width: 22px;
-  height: 22px;
-  border-radius: 7px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--accent);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 760;
-}
-
-.top-scope-pill strong {
-  color: var(--ink-2);
-  font-size: 12px;
-  font-weight: 720;
-  white-space: nowrap;
-}
-
 .content-panel {
   min-height: 0;
   flex: 1;

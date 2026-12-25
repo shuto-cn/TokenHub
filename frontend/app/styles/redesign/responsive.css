@@ -132,10 +132,6 @@
     display: none;
   }
 
-  .top-scope-pill strong {
-    display: none;
-  }
-
   .page-context-header {
     align-items: flex-start;
     flex-direction: column;
@@ -364,8 +360,7 @@
     gap: 8px;
   }
 
-  .top-search span,
-  .top-scope-pill {
+  .top-search span {
     display: none;
   }
 

@@ -495,10 +495,6 @@ export function TopNav({
             );
           })}
         </div>
-        <div className="top-scope-pill" title={tx(roleScopeDescription(user))}>
-          <span>{userInitial(user)}</span>
-          <strong>{roleLabel(user.role)}</strong>
-        </div>
         <LanguageSelect className="topbar-language-select" language={language} onChange={onLanguageChange} />
         <button className="top-icon-button" onClick={onThemeToggle} title={tx("切换主题")} type="button">
           {theme === "light" ? <Moon size={17} /> : <Sun size={17} />}
