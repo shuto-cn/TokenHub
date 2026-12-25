@@ -88,18 +88,22 @@ export function addResourceDependency(plan: LoadPlan, kind: string) {
 export function loadPlanForView(user: AdminUser, view: ViewKey): LoadPlan {
   const plan = emptyLoadPlan();
   const can = (target: ViewKey) => canAccessView(user, target);
+  // Plugin descriptors, marketplace listings, chain plans, and UI contributions are served by
+  // admin-only endpoints. Roles without Plugin Management access must not request them, because
+  // the first 403 aborts the whole view load and replaces the page with a permission message.
+  const canPlugins = can("plugins");
 
   switch (view) {
     case "overview":
       plan.overview = true;
       plan.breakdown = true;
       plan.timeseries = true;
-      plan.plugins = true;
-      plan.pluginMarketplace = true;
-      plan.pluginChain = true;
-      plan.pluginUI = true;
-      plan.pluginActions = true;
-      plan.pluginBackgroundJobs = true;
+      plan.plugins = canPlugins;
+      plan.pluginMarketplace = canPlugins;
+      plan.pluginChain = canPlugins;
+      plan.pluginUI = canPlugins;
+      plan.pluginActions = canPlugins;
+      plan.pluginBackgroundJobs = canPlugins;
       plan.logs = can("audit");
       plan.users = appRole(user.role) === "team_leader";
       if (appRole(user.role) === "team_leader") {
@@ -129,11 +133,13 @@ export function loadPlanForView(user: AdminUser, view: ViewKey): LoadPlan {
       // The usage view loads one range-scoped report for all displayed metrics.
       plan.users = can("users") || appRole(user.role) === "team_leader";
       if (appRole(user.role) !== "user") {
+        addResourceDependency(plan, "teams");
+        addResourceDependency(plan, "cost-centers");
+      }
+      if (canPlugins) {
         plan.pluginUI = true;
         plan.pluginActions = true;
         plan.pluginBackgroundJobs = true;
-        addResourceDependency(plan, "teams");
-        addResourceDependency(plan, "cost-centers");
       }
       break;
     case "billing":
