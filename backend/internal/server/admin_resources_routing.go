@@ -109,6 +109,10 @@ func (s *Server) serveAdminResourceCollectionPost(w http.ResponseWriter, r *http
 			writeError(w, r, err)
 			return
 		}
+		if err := validateBillingSettings(req); err != nil {
+			writeError(w, r, err)
+			return
+		}
 		if err := validateProviderProxySettings(req, s.store); err != nil {
 			writeError(w, r, err)
 			return
@@ -178,6 +182,23 @@ func (s *Server) serveAdminResourcePatch(w http.ResponseWriter, r *http.Request,
 	if kind == "settings" && resourceID == gatewaySettingsID {
 		req.ID = resourceID
 		if err := validateProviderSyntheticDNSSettings(req); err != nil {
+			writeError(w, r, err)
+			return
+		}
+		if err := validateBillingSettings(req); err != nil {
+			writeError(w, r, err)
+			return
+		}
+		existingResource, findErr := s.findResource("settings", resourceID)
+		if findErr != nil {
+			writeError(w, r, findErr)
+			return
+		}
+		existingSettings, settingsErr := billingSettingsFromFields(existingResource.Fields)
+		if settingsErr != nil {
+			existingSettings = defaultBillingSettings()
+		}
+		if err := s.validateBillingCurrencyChange(existingSettings, req); err != nil {
 			writeError(w, r, err)
 			return
 		}

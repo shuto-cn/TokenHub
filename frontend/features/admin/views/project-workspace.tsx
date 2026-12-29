@@ -757,7 +757,7 @@ function ProjectQuotaSection({
               value={values[field.key]}
               onChange={(event) => setValues((current) => ({ ...current, [field.key]: event.target.value }))}
             />
-            {field.suffix ? <small>{field.suffix}</small> : null}
+            {field.suffix ? <small>{tx(field.suffix)}</small> : null}
           </label>
         ))}
       </div>

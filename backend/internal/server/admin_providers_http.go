@@ -973,6 +973,12 @@ func (s *Server) handleAdminModelsRestoreDefaults(w http.ResponseWriter, r *http
 		writeError(w, r, NewHTTPError(500, "model_catalog_restore_failed", err.Error()))
 		return
 	}
+	settings, settingsErr := s.billingSettings()
+	if settingsErr != nil {
+		writeError(w, r, settingsErr)
+		return
+	}
+	models = modelCatalogInBillingBase(models, settings)
 	for _, model := range models {
 		s.store.AddModel(model)
 	}

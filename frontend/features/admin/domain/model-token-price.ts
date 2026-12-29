@@ -1,6 +1,7 @@
 import type { Model } from "../core/types";
 import { priceMetric } from "./catalog";
-import { languageLocale, tx } from "../i18n/runtime";
+import { tx } from "../i18n/runtime";
+import { formatBillingCurrency } from "./billing-base";
 import { followsProviderPricing } from "./model-pricing-source";
 
 export function modelTokenPriceMetric(model: Model): string {
@@ -15,5 +16,5 @@ export function modelTokenPriceMetric(model: Model): string {
 
 export function formatRetrievalUSD(value: number): string {
   if (!Number.isFinite(value) || value < 0) return "—";
-  return new Intl.NumberFormat(languageLocale(), { style: "currency", currency: "USD", minimumFractionDigits: 6, maximumFractionDigits: 6 }).format(value);
+  return formatBillingCurrency(value, { minimumFractionDigits: 6, maximumFractionDigits: 6 });
 }

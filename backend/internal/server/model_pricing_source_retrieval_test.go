@@ -125,7 +125,7 @@ func TestChatPricingIgnoresRetrievalClaims(t *testing.T) {
 func TestChatRetrievalEvidenceDoesNotProveTokenPresence(t *testing.T) {
 	quantity := int64(1)
 	evidence := &RetrievalUsageEvidence{Unit: "search_unit", Quantity: &quantity, Source: "plugin"}
-	price := legacyMeteringPrice(Model{Modality: "chat", InputPriceUSDPer1M: 2, Metadata: map[string]string{retrievalSearchUnitPriceKey: "99"}}, time.Time{}, false)
+	price := legacyMeteringPrice(Model{Modality: "chat", InputPriceUSDPer1M: 2, Metadata: map[string]string{retrievalSearchUnitPriceKey: "99"}}, time.Time{}, false, "USD")
 	charge := shadowPrice(&price, Usage{RetrievalEvidence: evidence}, 0)
 	if charge.Status != "pending" || charge.Reason != "usage_presence_unknown" || charge.Charge != nil || charge.Evidence != evidence {
 		t.Fatalf("retrieval evidence proved missing chat token usage: %+v", charge)

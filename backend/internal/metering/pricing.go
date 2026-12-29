@@ -72,10 +72,24 @@ func (r Rates) Validate(complete bool) error {
 	}
 	return nil
 }
-func Price(r Rates, u Units, currency, fx string) (Charge, error) {
+func baseCurrency(base string) (string, error) {
+	if base == "" {
+		base = "USD"
+	}
+	if !currencyPattern.MatchString(base) {
+		return "", fmt.Errorf("base currency must be a three-letter uppercase code")
+	}
+	return base, nil
+}
+
+func Price(r Rates, u Units, currency, fx, base string) (Charge, error) {
 	result := Charge{Currency: currency, ExchangeRate: fx, Lines: []Line{}}
 	if !currencyPattern.MatchString(currency) {
 		return result, fmt.Errorf("currency must be a three-letter uppercase code")
+	}
+	base, err := baseCurrency(base)
+	if err != nil {
+		return result, err
 	}
 	if err := r.Validate(false); err != nil {
 		return result, err
@@ -98,7 +112,7 @@ func Price(r Rates, u Units, currency, fx string) (Charge, error) {
 		result.Lines = append(result.Lines, Line{Kind: names[i], Units: count, Rate: values[i], Amount: round(amount, false)})
 	}
 	result.Amount = round(total, false)
-	if currency == "USD" {
+	if currency == base {
 		result.USD = result.Amount
 		result.ExchangeRate = "1"
 	} else if fx != "" {

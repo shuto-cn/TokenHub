@@ -5,6 +5,7 @@ import { appRole } from "../core/navigation";
 import { formatBytes, formatNumber, formatTime } from "../domain/formatting";
 import { boolLabel, dataScopeLabel, identityProviderDefaultGrantLabel, identityProviderLoginEntryLabel, identityProviderTypeLabel, monitorTargetLabel, numberFromUnknown, numberOr } from "../domain/labels";
 import { formatTranslationTemplate, languageLocale, tx } from "../i18n/runtime";
+import { formatBillingCurrency } from "../domain/billing-base";
 import { genericResourceConfig } from "./generic-config";
 import { adminUserConfig, alertDeliveryConfig, alertEventConfig, alertRuleConfig, approvalConfig, approvalFlowConfig, costCenterConfig, downloadSQLiteBackup, reportConfig, restoreSQLiteBackup } from "./governance-config";
 import { adminDelete, adminFetch, adminMutate, readAdminError, identityProviderPayload, notificationChannelPayload } from "./payloads";
@@ -92,8 +93,8 @@ function quotaPolicyConfig(): ResourceConfig<AdminResource> {
     { key: "monthly_requests", label: "月请求", type: "number" },
     { key: "daily_tokens", label: "日 Token", type: "number" },
     { key: "monthly_tokens", label: "月 Token", type: "number" },
-    { key: "daily_cost_usd", label: "日成本 USD", type: "number" },
-    { key: "monthly_cost_usd", label: "月成本 USD", type: "number" },
+    { key: "daily_cost_usd", label: "日成本 {currency}", type: "number" },
+    { key: "monthly_cost_usd", label: "月成本 {currency}", type: "number" },
     { key: "max_concurrency", label: "最大并发", type: "number" },
   ]);
   return {
@@ -126,7 +127,7 @@ function formatQuotaUsage(template: string, usage: { requests: number; total_tok
   return formatTranslationTemplate(template, {
     requests: new Intl.NumberFormat(locale).format(usage.requests || 0),
     tokens: new Intl.NumberFormat(locale).format(usage.total_tokens || 0),
-    cost: new Intl.NumberFormat(locale, { style: "currency", currency: "USD", maximumFractionDigits: 6 }).format(usage.cost_usd || 0),
+    cost: formatBillingCurrency(usage.cost_usd || 0, { maximumFractionDigits: 6 }),
   });
 }
 
@@ -140,6 +141,14 @@ export function systemSettingConfig(): ResourceConfig<AdminResource> {
     { key: "plugin_marketplace_url", label: "插件市场地址", placeholder: "", help: "插件管理页右上角打开的插件市场网站地址。必须使用 HTTP 或 HTTPS。" },
     { key: "api_key_prefix", label: "API Key 前缀", placeholder: "sk_", help: "新建和轮换 Key 时使用；建议以 _ 结尾，例如 sk_。" },
     { key: "api_key_random_length", label: "API Key 随机长度", type: "number", placeholder: "48", help: "前缀后面的随机字符数，系统会限制在 24-128 之间。" },
+    { key: "billing_currency", label: "计费本位币", placeholder: "CNY", help: "平台计费、价格、预算和用量金额的记账本位币，填写三字母货币代码，例如 CNY、USD。已记录计费数据后不可更改。" },
+    {
+      key: "usd_exchange_rate",
+      label: "美元汇率（1 USD = {currency}）",
+      placeholder: "7.2",
+      visible: (values) => stringifyValue(values.billing_currency).trim().toUpperCase() !== "USD",
+      help: "1 美元折合本位币的金额，用于美元报价换算和历史外币记录；本位币为 USD 时固定为 1。",
+    },
     {
       key: "provider_egress_mode",
       label: "Provider 出口模式",
@@ -225,6 +234,8 @@ export function systemSettingConfig(): ResourceConfig<AdminResource> {
       quota_timezone: stringifyValue(item.fields?.quota_timezone) || "UTC",
       dashboard_timezone: stringifyValue(item.fields?.dashboard_timezone) || "UTC",
       plugin_marketplace_url: stringifyValue(item.fields?.plugin_marketplace_url) || "",
+      billing_currency: stringifyValue(item.fields?.billing_currency) || "CNY",
+      usd_exchange_rate: stringifyValue(item.fields?.usd_exchange_rate) || "7.2",
     }),
   };
 }

@@ -66,10 +66,15 @@ func (s *Server) serveAdminOverview(w http.ResponseWriter, r *http.Request, user
 	summary["playground_model_count"] = visiblePlayground
 	summary["api_key_count"], summary["user_count"] = apiKeys, users
 	summary["route_count"], summary["active_route_count"] = routes, activeRoutes
-	writeJSON(w, http.StatusOK, map[string]any{
+	overview := map[string]any{
 		"summary": summary, "summary_status": status,
 		"projects":  projects,
 		"providers": providers, "provider_resources": resources,
 		"alerts": alerts,
-	})
+	}
+	if settings, err := s.billingSettings(); err == nil {
+		overview["billing_currency"] = settings.base()
+		overview["usd_exchange_rate"] = settings.usdRate()
+	}
+	writeJSON(w, http.StatusOK, overview)
 }

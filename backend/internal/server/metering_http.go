@@ -46,7 +46,12 @@ func (s *Server) handleMeteringRateCards(w http.ResponseWriter, r *http.Request)
 		writeError(w, r, err)
 		return
 	}
-	if err := card.validate(); err != nil {
+	settings, settingsErr := s.billingSettings()
+	if settingsErr != nil {
+		writeError(w, r, settingsErr)
+		return
+	}
+	if err := card.validateFor(settings.base()); err != nil {
 		writeError(w, r, NewHTTPError(400, "invalid_rate_card", err.Error()))
 		return
 	}
@@ -73,7 +78,12 @@ func (s *Server) handleMeteringPreview(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
-	if err := request.Card.validate(); err != nil {
+	settings, settingsErr := s.billingSettings()
+	if settingsErr != nil {
+		writeError(w, r, settingsErr)
+		return
+	}
+	if err := request.Card.validateFor(settings.base()); err != nil {
 		writeError(w, r, NewHTTPError(400, "invalid_rate_card", err.Error()))
 		return
 	}
@@ -85,8 +95,23 @@ func (s *Server) handleMeteringPreview(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, NewHTTPError(400, "invalid_usage", err.Error()))
 		return
 	}
-	snapshot := request.Card.at(request.At)
-	charge, err := metering.Price(snapshot.Rates, units, snapshot.Currency, request.ExchangeRate)
+	snapshot := request.Card.at(request.At, settings.base())
+	exchangeRate := request.ExchangeRate
+	if exchangeRate == "" && snapshot.Currency != settings.base() {
+		if snapshot.Currency == "USD" {
+			exchangeRate = settings.usdRate()
+		} else if gormStore, ok := s.store.(*GormStore); ok {
+			fx, fxErr := loadMeteringFX(gormStore.db, snapshot.Currency, request.At)
+			if fxErr != nil {
+				writeError(w, r, fxErr)
+				return
+			}
+			if fx != nil {
+				exchangeRate = fx.Rate
+			}
+		}
+	}
+	charge, err := metering.Price(snapshot.Rates, units, snapshot.Currency, exchangeRate, settings.base())
 	if err != nil {
 		writeError(w, r, NewHTTPError(400, "pricing_incomplete", err.Error()))
 		return
@@ -95,7 +120,11 @@ func (s *Server) handleMeteringPreview(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *GormStore) PublishMeteringCard(card meteringRateCard) (meteringRateCard, error) {
-	if err := card.validate(); err != nil {
+	settings, err := s.billingSettings()
+	if err != nil {
+		return card, err
+	}
+	if err := card.validateFor(settings.base()); err != nil {
 		return card, err
 	}
 	now, clockErr := s.databaseNow(s.db)
@@ -111,7 +140,7 @@ func (s *GormStore) PublishMeteringCard(card meteringRateCard) (meteringRateCard
 	if card.EffectiveFrom.Before(now.Add(-time.Minute)) {
 		return card, NewHTTPError(400, "retroactive_rate_card", "Cannot publish retroactive prices")
 	}
-	err := s.db.Transaction(func(tx *gorm.DB) error {
+	err = s.db.Transaction(func(tx *gorm.DB) error {
 		if err := s.lockScopeForUpdate(tx, "metering_rate", card.Kind+":"+card.Target); err != nil {
 			return err
 		}

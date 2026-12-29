@@ -43,14 +43,19 @@ func (s *Server) handleMeteringExchangeRate(w http.ResponseWriter, r *http.Reque
 	writeJSON(w, 201, saved)
 }
 func (s *GormStore) PublishMeteringExchangeRate(rate meteringExchangeRate) (meteringExchangeRate, error) {
-	if rate.Currency == "USD" || rate.Source == "" {
-		return rate, NewHTTPError(400, "invalid_exchange_rate", "A non-USD currency and source are required")
+	settings, err := s.billingSettings()
+	if err != nil {
+		return rate, err
+	}
+	base := settings.base()
+	if rate.Currency == base || rate.Currency == "USD" || rate.Source == "" {
+		return rate, NewHTTPError(400, "invalid_exchange_rate", "Publish rates only for currencies other than the billing currency and USD; configure usd_exchange_rate for USD")
 	}
 	parsed, err := metering.Decimal(rate.Rate)
 	if err != nil || parsed.Sign() <= 0 {
 		return rate, NewHTTPError(400, "invalid_exchange_rate", "Rate must be a positive decimal")
 	}
-	if _, err := metering.Price(metering.Rates{}, metering.Units{}, rate.Currency, rate.Rate); err != nil {
+	if _, err := metering.Price(metering.Rates{}, metering.Units{}, rate.Currency, rate.Rate, base); err != nil {
 		return rate, NewHTTPError(400, "invalid_exchange_rate", err.Error())
 	}
 	now, err := s.databaseNow(s.db)

@@ -95,6 +95,7 @@ func SchemaMigrationRegistry() []dbschema.Migration {
 		subscriptionOAuthRegistrationMigration(),
 		responsesImageStoreMigration(),
 		payloadChunkDedupMigration(),
+		billingBaseCurrencyMigration(),
 		{
 			Version:          2,
 			Name:             "add-granular-billing-columns-sqlite",

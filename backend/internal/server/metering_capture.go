@@ -57,7 +57,7 @@ type meteringShadowCharge struct {
 	LegacyUSD     string                  `json:"legacy_usd"`
 }
 
-func legacyMeteringPrice(model Model, at time.Time, provider bool) meteringPriceSnapshot {
+func legacyMeteringPrice(model Model, at time.Time, provider bool, base string) meteringPriceSnapshot {
 	resolved := modelPriceAt(model, at)
 	read := effectiveCacheReadPriceUSDPer1M(resolved)
 	if provider {
@@ -71,7 +71,7 @@ func legacyMeteringPrice(model Model, at time.Time, provider bool) meteringPrice
 			rates.Input = dec(resolved.InputPriceUSDPer1M)
 		}
 	}
-	snapshot := meteringPriceSnapshot{Modality: model.Modality, AudioPricePerSecond: model.Metadata[audioSecondPriceKey], TextPrice: model.Metadata[textPriceKey], TextPriceQuantum: model.Metadata[textPriceQuantumKey], SearchUnitPrice: model.Metadata[retrievalSearchUnitPriceKey], Currency: "USD", Source: "legacy_float_configuration", At: at, Rates: rates}
+	snapshot := meteringPriceSnapshot{Modality: model.Modality, AudioPricePerSecond: model.Metadata[audioSecondPriceKey], TextPrice: model.Metadata[textPriceKey], TextPriceQuantum: model.Metadata[textPriceQuantumKey], SearchUnitPrice: model.Metadata[retrievalSearchUnitPriceKey], Currency: base, BaseCurrency: base, Source: "legacy_float_configuration", At: at, Rates: rates}
 	snapshot.ProviderReference = model.pricingReference
 	for _, period := range model.PricingPeriods {
 		if pricingPeriodMatches(period, at) {
@@ -89,16 +89,21 @@ func (s *GormStore) captureMeteringRequest(tx *gorm.DB, call CallContext, period
 	if call.RequestID == "" {
 		return nil
 	}
-	price := legacyMeteringPrice(call.Model, call.StartedAt, false)
+	settings, err := currentBillingSettings(tx)
+	if err != nil {
+		return err
+	}
+	base := settings.base()
+	price := legacyMeteringPrice(call.Model, call.StartedAt, false, base)
 	card, err := loadMeteringCard(tx, "tenant", call.Model.Name, call.StartedAt)
 	if err != nil {
 		return err
 	}
 	if card != nil {
-		price = card.at(call.StartedAt)
+		price = card.at(call.StartedAt, base)
 		applyNativePriceMetadata(&price, call.Model)
 	}
-	legacyPrice := legacyMeteringPrice(call.Model, call.StartedAt, false)
+	legacyPrice := legacyMeteringPrice(call.Model, call.StartedAt, false, base)
 	snapshot := meteringRequestSnapshot{QuotaPeriods: &periods, ModelName: call.Model.Name, LegacyPrice: &legacyPrice, RequestID: call.RequestID, ProjectID: call.Project.ID, ProjectName: call.Project.Name, APIKeyID: call.Key.ID, APIKeyName: call.Key.Name, UserID: call.AttributedUserID, TeamID: call.Project.TeamID, CostCenter: call.Project.CostCenter, BudgetDay: call.StartedAt.UTC().Format("2006-01-02"), BudgetMonth: call.StartedAt.UTC().Format("2006-01"), Price: price}
 	return saveMeteringEntry(tx, call.RequestID+":admission", "admission", call.RequestID, snapshot, call.StartedAt)
 }
@@ -116,10 +121,15 @@ func (s *GormStore) PrepareMeteringAttempt(requestID string, number int, route R
 		if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 			return err
 		}
+		settings, settingsErr := currentBillingSettings(tx)
+		if settingsErr != nil {
+			return settingsErr
+		}
+		base := settings.base()
 		if err == nil {
 			legacy := providerModelCostModel(model)
 			snapshot.LegacyModel = &legacy
-			price := legacyMeteringPrice(legacy, at, true)
+			price := legacyMeteringPrice(legacy, at, true, base)
 			snapshot.Price = &price
 		}
 		card, err := loadMeteringCard(tx, "provider", route.Provider.ID+":"+route.ProviderModel, at)
@@ -127,18 +137,22 @@ func (s *GormStore) PrepareMeteringAttempt(requestID string, number int, route R
 			return err
 		}
 		if card != nil {
-			price := card.at(at)
+			price := card.at(at, base)
 			applyNativePriceMetadata(&price, providerModelCostModel(model))
 			snapshot.Price = &price
 		}
-		if snapshot.Price != nil && snapshot.Price.Currency != "USD" {
-			fx, err := loadMeteringFX(tx, snapshot.Price.Currency, at)
-			if err != nil {
-				return err
-			}
-			if fx != nil {
-				snapshot.Price.ExchangeRateVersion = fx.ID
-				snapshot.Price.ExchangeRate = fx.Rate
+		if snapshot.Price != nil && snapshot.Price.Currency != base {
+			if snapshot.Price.Currency == "USD" {
+				snapshot.Price.ExchangeRate = settings.usdRate()
+			} else {
+				fx, err := loadMeteringFX(tx, snapshot.Price.Currency, at)
+				if err != nil {
+					return err
+				}
+				if fx != nil {
+					snapshot.Price.ExchangeRateVersion = fx.ID
+					snapshot.Price.ExchangeRate = fx.Rate
+				}
 			}
 		}
 		if requestID == "" {
@@ -193,7 +207,7 @@ func shadowPrice(price *meteringPriceSnapshot, usage Usage, legacy float64) mete
 				result.Reason = "missing_price"
 				return result
 			}
-			charge, err := metering.PriceNative(evidence.Unit, *evidence.Quantity, price.SearchUnitPrice, price.Currency, price.ExchangeRate)
+			charge, err := metering.PriceNative(evidence.Unit, *evidence.Quantity, price.SearchUnitPrice, price.Currency, price.ExchangeRate, price.baseCurrency())
 			if err != nil {
 				result.Reason = "native_unit_price_required"
 				return result
@@ -226,7 +240,7 @@ func shadowPrice(price *meteringPriceSnapshot, usage Usage, legacy float64) mete
 		result.Reason = "usage_presence_unknown"
 		return result
 	}
-	charge, err := metering.Price(price.Rates, units, price.Currency, price.ExchangeRate)
+	charge, err := metering.Price(price.Rates, units, price.Currency, price.ExchangeRate, price.baseCurrency())
 	if err != nil {
 		result.Reason = "missing_or_invalid_price"
 		return result

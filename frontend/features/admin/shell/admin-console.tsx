@@ -21,6 +21,7 @@ import { resolveSIMSelection, type SIMSelectionResult } from "../domain/sim-sele
 import { resourceCreateTarget } from "../domain/resource-create-target";
 import { simRegistryFromPlugins } from "../domain/sim-registry";
 import { type AppLanguage, bulkDeleteConfirmMessage, deleteConfirmMessage, formatTranslationTemplate, importUsersDoneMessage, importUsersSkippedMessage, isIssuedAPIKey, readSavedLanguage, setActiveLanguage, tx } from "../i18n/runtime";
+import { billingCurrencySettingsFromData } from "../domain/billing-base";
 import { createKeyWithCapture } from "../resources/generic-config";
 import { downloadReport } from "../resources/governance-config";
 import { fetchProviderCatalog } from "../resources/provider-catalog";
@@ -120,6 +121,7 @@ export function AdminConsole({ defaultBaseURL }: { defaultBaseURL: string }) {
     [data, simSelectionPreference, theme, themeOverrides],
   );
   setActiveLanguage(language);
+  billingCurrencySettingsFromData(data);
   const providerTypeOptions = providerTypeOptionsFromData(data);
 
   useEffect(() => {

@@ -175,7 +175,7 @@ func TestGatewayModelsExposeJieKouCompatibleFields(t *testing.T) {
 	if model.Created <= 0 || model.Object != "model" || model.OwnedBy != "tokenhub" {
 		t.Fatalf("unexpected model identity fields: %+v", model)
 	}
-	if model.InputTokenPricePerM != 4000 || model.OutputTokenPricePerM != 16000 {
+	if model.InputTokenPricePerM != 28800 || model.OutputTokenPricePerM != 115200 {
 		t.Fatalf("unexpected jiekou-compatible price fields: %+v", model)
 	}
 	if model.Title != "gpt-4.1-mini" || model.Description == "" || model.ContextSize != 128000 {
@@ -224,7 +224,7 @@ func TestGatewayRetrieveModelExposeJieKouCompatibleFields(t *testing.T) {
 	if model.ID != "gpt-4.1-mini" || model.Object != "model" || model.OwnedBy != "tokenhub" {
 		t.Fatalf("unexpected model identity fields: %+v", model)
 	}
-	if model.Created <= 0 || model.InputTokenPricePerM != 4000 || model.OutputTokenPricePerM != 16000 {
+	if model.Created <= 0 || model.InputTokenPricePerM != 28800 || model.OutputTokenPricePerM != 115200 {
 		t.Fatalf("unexpected jiekou-compatible fields: %+v", model)
 	}
 	if model.Title != "gpt-4.1-mini" || model.Description == "" || model.ContextSize != 128000 {
@@ -553,13 +553,13 @@ func TestBootstrapSeedsStandardModelCatalog(t *testing.T) {
 	if byName["zai-org/glm-5.2"].Metadata["title"] != "GLM 5.2" {
 		t.Fatalf("expected GLM display title metadata, got %+v", byName["zai-org/glm-5.2"].Metadata)
 	}
-	if byName["gpt-5.5"].InputPriceUSDPer1M != 47.5 || byName["gpt-5.5"].OutputPriceUSDPer1M != 285 {
+	if byName["gpt-5.5"].InputPriceUSDPer1M != 47.5*7.2 || byName["gpt-5.5"].OutputPriceUSDPer1M != 285*7.2 {
 		t.Fatalf("expected gpt-5.5 jiekou pricing, got input=%v output=%v", byName["gpt-5.5"].InputPriceUSDPer1M, byName["gpt-5.5"].OutputPriceUSDPer1M)
 	}
 	if !slices.Contains(byName["gpt-5.5"].InputModalities, "image") {
 		t.Fatalf("expected gpt-5.5 image input modality, got %+v", byName["gpt-5.5"].InputModalities)
 	}
-	if k3 := byName["kimi-k3"]; k3.ContextWindow != 1048576 || k3.InputPriceUSDPer1M != 3 || k3.CacheReadPriceUSDPer1M != 0.3 || k3.OutputPriceUSDPer1M != 15 {
+	if k3 := byName["kimi-k3"]; k3.ContextWindow != 1048576 || k3.InputPriceUSDPer1M != 3*7.2 || k3.CacheReadPriceUSDPer1M != 0.3*7.2 || k3.OutputPriceUSDPer1M != 15*7.2 {
 		t.Fatalf("unexpected Kimi K3 limits or pricing: %+v", k3)
 	}
 	if k3 := byName["kimi-k3"]; !slices.Contains(k3.InputModalities, "image") || !slices.Contains(k3.InputModalities, "video") {
@@ -577,12 +577,14 @@ func TestBootstrapSeedsStandardModelCatalog(t *testing.T) {
 	for name, expected := range map[string]struct {
 		input, cacheRead, output float64
 	}{
-		"moonshotai/kimi-k2.7-code": {0.95, 0.19, 4},
-		"moonshotai/kimi-k2.6":      {0.95, 0.16, 4},
-		"moonshotai/kimi-k2.5":      {0.6, 0.1, 3},
+		"moonshotai/kimi-k2.7-code": {0.95 * 7.2, 0.19 * 7.2, 4 * 7.2},
+		"moonshotai/kimi-k2.6":      {0.95 * 7.2, 0.16 * 7.2, 4 * 7.2},
+		"moonshotai/kimi-k2.5":      {0.6 * 7.2, 0.1 * 7.2, 3 * 7.2},
 	} {
 		model := byName[name]
-		if model.InputPriceUSDPer1M != expected.input || model.CacheReadPriceUSDPer1M != expected.cacheRead || model.OutputPriceUSDPer1M != expected.output {
+		if !equalFloatWithin(model.InputPriceUSDPer1M, expected.input) ||
+			!equalFloatWithin(model.CacheReadPriceUSDPer1M, expected.cacheRead) ||
+			!equalFloatWithin(model.OutputPriceUSDPer1M, expected.output) {
 			t.Fatalf("unexpected %s pricing: %+v", name, model)
 		}
 	}
@@ -699,7 +701,7 @@ models:
 	if byName["factory-chat"].Family != "factory" || byName["factory-chat"].ContextWindow != 128000 || byName["factory-chat"].Status != StatusActive {
 		t.Fatalf("factory-chat was not restored from catalog: %+v", byName["factory-chat"])
 	}
-	if byName["factory-embedding"].EmbeddingPriceUSDPer1M != 0.02 {
+	if !equalFloatWithin(byName["factory-embedding"].EmbeddingPriceUSDPer1M, 0.02*7.2) {
 		t.Fatalf("factory embedding was not restored: %+v", byName["factory-embedding"])
 	}
 	if _, ok := byName["custom-only"]; !ok {

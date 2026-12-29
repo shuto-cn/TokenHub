@@ -36,7 +36,11 @@ func Duration(seconds string) (*big.Rat, error) {
 	return quantity, nil
 }
 
-func PriceDuration(seconds, rate string) (Charge, error) {
+func PriceDuration(seconds, rate, base string) (Charge, error) {
+	base, err := baseCurrency(base)
+	if err != nil {
+		return Charge{}, err
+	}
 	quantity, err := Duration(seconds)
 	if err != nil {
 		return Charge{}, err
@@ -50,5 +54,5 @@ func PriceDuration(seconds, rate string) (Charge, error) {
 		return Charge{}, fmt.Errorf("audio charge exceeds supported range")
 	}
 	total := round(amount, false)
-	return Charge{Currency: "USD", Amount: total, USD: total, ExchangeRate: "1", Lines: []Line{{Kind: "audio_second", Quantity: seconds, Rate: rate, Amount: total}}}, nil
+	return Charge{Currency: base, Amount: total, USD: total, ExchangeRate: "1", Lines: []Line{{Kind: "audio_second", Quantity: seconds, Rate: rate, Amount: total}}}, nil
 }

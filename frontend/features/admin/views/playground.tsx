@@ -1,6 +1,7 @@
 import { providerBlockedAddressMessage } from "../resources/provider-network-errors";
 import { followsProviderPricing } from "../domain/model-pricing-source";
 import { modelPriceSummary } from "../domain/entities";
+import { formatBillingCurrency } from "../domain/billing-base";
 import {
   ArrowDown,
   Check,
@@ -108,7 +109,6 @@ const playgroundDateTimeFormatters = new Map<string, Intl.DateTimeFormat>();
 const playgroundClockFormatters = new Map<string, Intl.DateTimeFormat>();
 const playgroundIntegerFormatters = new Map<string, Intl.NumberFormat>();
 const playgroundDecimalFormatters = new Map<string, Intl.NumberFormat>();
-const playgroundUSDFormatters = new Map<string, Intl.NumberFormat>();
 
 function playgroundFormatter(cache: Map<string, Intl.DateTimeFormat>, options: Intl.DateTimeFormatOptions) {
   const locale = languageLocale();
@@ -143,13 +143,10 @@ function formatPlaygroundDecimal(value?: number) {
 function formatPlaygroundUSD(value?: number) {
   return value === undefined || !Number.isFinite(value)
     ? "-"
-    : playgroundNumberFormatter(playgroundUSDFormatters, {
-      style: "currency",
-      currency: "USD",
-      currencyDisplay: "narrowSymbol",
+    : formatBillingCurrency(value, {
       minimumFractionDigits: 6,
       maximumFractionDigits: 6,
-    }).format(value);
+    });
 }
 
 function playgroundImageSelectionErrorText(error: PlaygroundImageSelectionError) {

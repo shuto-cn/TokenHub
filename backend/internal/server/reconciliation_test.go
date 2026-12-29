@@ -16,6 +16,7 @@ import (
 
 func TestReconciliationRunClassifiesLocksAndExportsSafely(t *testing.T) {
 	store := NewMemoryStore()
+	setTestBillingSettings(t, store, "USD", "1")
 	connector := createReconciliationTestConnector(t, store, "bcon_reconciliation_detail")
 	periodStart := time.Date(2026, time.July, 1, 0, 0, 0, 0, time.UTC)
 	accountID := "account-sensitive-77"
@@ -144,6 +145,7 @@ func TestReconciliationRunClassifiesLocksAndExportsSafely(t *testing.T) {
 
 func TestReconciliationAggregatesPreciseAmountsByCurrencyAndTimezone(t *testing.T) {
 	store := NewMemoryStore()
+	setTestBillingSettings(t, store, "USD", "1")
 	connector := createReconciliationTestConnector(t, store, "bcon_reconciliation_daily")
 	periodStart := time.Date(2026, time.July, 1, 0, 0, 0, 0, time.UTC)
 	usageTime := time.Date(2026, time.July, 1, 16, 30, 0, 0, time.UTC)

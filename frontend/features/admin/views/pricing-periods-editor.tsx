@@ -14,12 +14,12 @@ export function PricingPeriodsEditor({ value, onChange, disabled = false }: {
     onChange(value.map((period, position) => position === index ? { ...period, ...patch } : period));
   }
   const rates: { key: PricingPeriodRateKey; label: string }[] = [
-    { key: "input_price_usd_per_1m", label: tx("输入（缓存未命中）USD/1M") },
-    { key: "cache_read_price_usd_per_1m", label: tx("输入（缓存命中）USD/1M") },
-    { key: "output_price_usd_per_1m", label: tx("输出 USD/1M") },
-    { key: "cache_write_price_usd_per_1m", label: tx("缓存写成本 USD/1M") },
-    { key: "cache_write_5m_price_usd_per_1m", label: tx("5 分钟缓存写成本 USD/1M") },
-    { key: "cache_write_1h_price_usd_per_1m", label: tx("1 小时缓存写成本 USD/1M") },
+    { key: "input_price_usd_per_1m", label: tx("输入（缓存未命中）{currency}/1M") },
+    { key: "cache_read_price_usd_per_1m", label: tx("输入（缓存命中）{currency}/1M") },
+    { key: "output_price_usd_per_1m", label: tx("输出 {currency}/1M") },
+    { key: "cache_write_price_usd_per_1m", label: tx("缓存写成本 {currency}/1M") },
+    { key: "cache_write_5m_price_usd_per_1m", label: tx("5 分钟缓存写成本 {currency}/1M") },
+    { key: "cache_write_1h_price_usd_per_1m", label: tx("1 小时缓存写成本 {currency}/1M") },
   ];
   const days = [tx("周日"), tx("周一"), tx("周二"), tx("周三"), tx("周四"), tx("周五"), tx("周六")];
   function updateInput(index: number, key: PricingPeriodInputKey, input: HTMLInputElement) {

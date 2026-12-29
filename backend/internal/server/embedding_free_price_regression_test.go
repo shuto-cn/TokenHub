@@ -14,7 +14,7 @@ func TestConfirmedFreeEmbeddingOverridesLegacyAndReportedTenantCosts(t *testing.
 		if priced.CostUSD != 0 || priced.InputCostUSD != 0 || priced.ProviderCostUSD != 0.2 || priced.TotalTokens != quantity {
 			t.Fatalf("confirmed free charged or procurement lost: %+v", priced)
 		}
-		snapshot := legacyMeteringPrice(model, time.Now(), false)
+		snapshot := legacyMeteringPrice(model, time.Now(), false, "USD")
 		shadow := shadowPrice(&snapshot, priced, priced.CostUSD)
 		if shadow.Charge == nil || shadow.Charge.USD != "0.000000000000" {
 			t.Fatalf("shadow disagrees: %+v", shadow)

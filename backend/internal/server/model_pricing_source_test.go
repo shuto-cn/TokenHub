@@ -18,6 +18,7 @@ import (
 func pricingSourceFixture(t *testing.T) (*GormStore, ProviderModel) {
 	t.Helper()
 	store := NewMemoryStore()
+	setTestBillingSettings(t, store, "USD", "1")
 	store.AddProvider(Provider{ID: "pricing-supplier", Name: "Pricing supplier", Type: ProviderOpenAICompatible, Status: StatusActive})
 	source := store.AddProviderModel(ProviderModel{ProviderID: "pricing-supplier", UpstreamModel: "wholesale-chat", Modality: "chat", Status: StatusActive, InputPriceUSDPer1M: 2, OutputPriceUSDPer1M: 6, Metadata: map[string]string{"pricing_status": "configured"}})
 	return store, source

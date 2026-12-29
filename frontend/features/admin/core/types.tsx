@@ -1424,6 +1424,8 @@ export type UserImportResult = {
 
 export type AppData = {
   summary: Summary;
+  billing_currency?: string;
+  usd_exchange_rate?: string;
   summaryStatus?: { state: "ready" | "preparing" | "stale" | "error"; updated_at?: string; processed?: number };
   breakdownStatus?: "ready" | "preparing" | "error";
   projectQuotaEvents?: Record<string, { count: number; latest: string }>;

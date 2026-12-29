@@ -119,8 +119,8 @@ func TestAudioUsageSanitizationPreservesPricingClassification(t *testing.T) {
 		if audioDurationBillable(clean) != audioDurationBillable(usage) || (validateAudioDuration(clean) == nil) != (validateAudioDuration(usage) == nil) {
 			t.Fatalf("sanitization changed billing unit or validity: before=%+v after=%+v", usage, clean)
 		}
-		before, beforeErr := priceAudioEvidence(audioDurationEvidence(usage), "0.03")
-		after, afterErr := priceAudioEvidence(audioDurationEvidence(clean), "0.03")
+		before, beforeErr := priceAudioEvidence(audioDurationEvidence(usage), "0.03", "USD")
+		after, afterErr := priceAudioEvidence(audioDurationEvidence(clean), "0.03", "USD")
 		if (beforeErr == nil) != (afterErr == nil) || !reflect.DeepEqual(before, after) {
 			t.Fatalf("sanitization changed exact pricing: before=%+v after=%+v", before, after)
 		}

@@ -10,14 +10,14 @@ import (
 func TestRetrievalConfirmedFreeProviderSnapshot(t *testing.T) {
 	for _, modality := range []string{"embedding", "rerank"} {
 		model := Model{Modality: modality, Metadata: map[string]string{"retrieval_pricing_confirmed": "true"}}
-		price := legacyMeteringPrice(model, time.Now(), true)
+		price := legacyMeteringPrice(model, time.Now(), true, "USD")
 		usage := retrievalUsage(map[string]any{"usage": map[string]any{"total_tokens": 5}}, false)
 		result := shadowPrice(&price, usage, 0)
 		if result.Charge == nil || result.Charge.USD != "0.000000000000" {
 			t.Fatalf("%s: %+v", modality, result)
 		}
 		model.Metadata = nil
-		price = legacyMeteringPrice(model, time.Now(), true)
+		price = legacyMeteringPrice(model, time.Now(), true, "USD")
 		if shadowPrice(&price, usage, 0).Charge != nil {
 			t.Fatal("unconfirmed zero became free")
 		}

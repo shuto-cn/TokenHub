@@ -101,7 +101,7 @@ describe("Provider model import dialog", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("尚未引入：还有 2 个所选模型的对外价格未填完整或无效。");
     expect(fetch).not.toHaveBeenCalled();
     expect(screen.getByLabelText("搜索 Provider 模型")).toHaveValue("");
-    expect(within(screen.getByRole("region", { name: "alpha" })).getByLabelText("输入价格（USD / 1M tokens）")).toHaveFocus();
+    expect(within(screen.getByRole("region", { name: "alpha" })).getByLabelText("输入价格（CNY / 1M tokens）")).toHaveFocus();
   });
 
   it("requires bulk prices to be applied and ignores unused bulk staging fields on submit", async () => {
@@ -139,7 +139,7 @@ describe("Provider model import dialog", () => {
     expect(screen.getByLabelText("对外模型 ID")).toHaveValue("alpha");
     expect(screen.getByLabelText("对外模型 ID")).toHaveAttribute("readonly");
     await user.clear(screen.getByLabelText("搜索 Provider 模型"));
-    expect(screen.getByLabelText("输入价格（USD / 1M tokens）")).toHaveValue(0);
+    expect(screen.getByLabelText("输入价格（CNY / 1M tokens）")).toHaveValue(0);
     expect(screen.getByRole("button", { name: "引入所选模型" })).toBeEnabled();
     await user.type(screen.getByLabelText("搜索 Provider 模型"), "nothing");
     expect(screen.getByText("没有匹配的 Provider 模型")).toBeVisible();
@@ -225,11 +225,11 @@ describe("Provider model import dialog", () => {
     vi.stubGlobal("fetch", fetch);
     const user = userEvent.setup();
     await selectAndPrice(user);
-    expect(screen.getByLabelText(/音频价格（USD \/ 秒）/)).toHaveValue(null);
+    expect(screen.getByLabelText(/音频价格（CNY \/ 秒）/)).toHaveValue(null);
     await user.click(screen.getByRole("button", { name: "引入所选模型" }));
-    expect(screen.getByLabelText(/音频价格（USD \/ 秒）/)).toHaveFocus();
+    expect(screen.getByLabelText(/音频价格（CNY \/ 秒）/)).toHaveFocus();
     expect(fetch).not.toHaveBeenCalled();
-    await user.type(screen.getByLabelText(/音频价格（USD \/ 秒）/), "0");
+    await user.type(screen.getByLabelText(/音频价格（CNY \/ 秒）/), "0");
     expect(screen.getByRole("button", { name: "引入所选模型" })).toBeEnabled();
   });
 
@@ -241,9 +241,9 @@ describe("Provider model import dialog", () => {
     render(modal(data));
     const user = userEvent.setup();
     await selectAndPrice(user);
-    await user.type(screen.getByLabelText("搜索单元价格 USD/次"), "-1");
+    await user.type(screen.getByLabelText("搜索单元价格 CNY/次"), "-1");
     await user.click(screen.getByRole("button", { name: "引入所选模型" }));
-    expect(screen.getByLabelText("搜索单元价格 USD/次")).toHaveFocus();
+    expect(screen.getByLabelText("搜索单元价格 CNY/次")).toHaveFocus();
     expect(fetch).not.toHaveBeenCalled();
   });
 

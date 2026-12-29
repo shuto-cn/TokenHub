@@ -46,9 +46,9 @@ test("statement rates accept positive exact decimals within backend precision", 
   for (const value of ["", "0", "0.000", "-1", "NaN", "1e3", "01", "1.", "0.0000000000001", "1000000000000000000", " 7.25"]) assert.equal(validStatementExchangeRate(value), false, value);
 });
 
-test("statement preferences preserve valid currency rates without inventing defaults", () => {
-  assert.deepEqual(readStatementCurrencyPreferences(null), { currency: "USD", rates: {} });
-  assert.deepEqual(readStatementCurrencyPreferences("invalid"), { currency: "USD", rates: {} });
+test("statement preferences preserve valid currency rates with the billing base defaults", () => {
+  assert.deepEqual(readStatementCurrencyPreferences(null), { currency: "CNY", rates: { CNY: "7.2" } });
+  assert.deepEqual(readStatementCurrencyPreferences("invalid"), { currency: "CNY", rates: { CNY: "7.2" } });
   assert.deepEqual(readStatementCurrencyPreferences(JSON.stringify({ currency: "CNY", rates: { CNY: "7.25", JPY: "150", RUB: "0", USD: "7", EUR: "1" } })), { currency: "CNY", rates: { CNY: "7.25", JPY: "150" } });
-  assert.deepEqual(readStatementCurrencyPreferences(JSON.stringify({ currency: "EUR", rates: {} })), { currency: "USD", rates: {} });
+  assert.deepEqual(readStatementCurrencyPreferences(JSON.stringify({ currency: "EUR", rates: {} })), { currency: "CNY", rates: { CNY: "7.2" } });
 });

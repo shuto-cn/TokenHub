@@ -1,5 +1,5 @@
 import { type AdminUIContribution } from "../core/types";
-import { languageLocale } from "../i18n/runtime";
+import { activeBillingCurrency, languageLocale } from "../i18n/runtime";
 
 export type AdminUIFieldType = "metric" | "text" | "code_viewer";
 
@@ -147,7 +147,7 @@ function compactNumber(value: number, locale: string) {
 function formatMoney(value: number, locale: string) {
   return new Intl.NumberFormat(locale, {
     style: "currency",
-    currency: "USD",
+    currency: activeBillingCurrency,
     minimumFractionDigits: value >= 1 ? 2 : 6,
     maximumFractionDigits: value >= 1 ? 2 : 6,
   }).format(value || 0);

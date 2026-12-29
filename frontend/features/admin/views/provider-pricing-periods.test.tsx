@@ -132,9 +132,9 @@ describe("Provider time-based pricing", () => {
 
   it("persists free overrides and omitted inheritance while preserving advanced fields", async () => {
     const { user, editor, fetchMock, onSaved } = await setup();
-    await user.clear(editor.getByLabelText("输入（缓存命中）USD/1M"));
-    await user.type(editor.getByLabelText("输入（缓存命中）USD/1M"), "0");
-    await user.clear(editor.getByLabelText("输出 USD/1M"));
+    await user.clear(editor.getByLabelText("输入（缓存命中）CNY/1M"));
+    await user.type(editor.getByLabelText("输入（缓存命中）CNY/1M"), "0");
+    await user.clear(editor.getByLabelText("输出 CNY/1M"));
     await user.click(editor.getByRole("button", { name: "保存成本与时段" }));
     await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
     const payload = JSON.parse(String(fetchMock.mock.calls[0][1]?.body));

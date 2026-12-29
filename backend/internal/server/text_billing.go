@@ -146,23 +146,23 @@ func (s *Server) attributeTextUsage(call CallContext, evidence *TextUsageEvidenc
 	return usage
 }
 
-func priceTextEvidence(evidence *TextUsageEvidence, rate, quantum string) (metering.Charge, error) {
+func priceTextEvidence(evidence *TextUsageEvidence, rate, quantum, base string) (metering.Charge, error) {
 	if evidence == nil || evidence.Quantity == nil || *evidence.Quantity < 0 {
 		return metering.Charge{}, errTextQuantityUnreported
 	}
 	if evidence.Unconfirmed {
 		return metering.Charge{}, errTextSubmissionUnconfirmed
 	}
-	// The model metadata rate is always in USD, even on a non-USD token card.
-	return metering.PriceTextCharacters(*evidence.Quantity, textPriceQuantum(map[string]string{textPriceQuantumKey: quantum}), rate, "USD", "")
+	// Rate metadata is quoted in the platform accounting base currency.
+	return metering.PriceTextCharacters(*evidence.Quantity, textPriceQuantum(map[string]string{textPriceQuantumKey: quantum}), rate, base, "", base)
 }
 
 func nativeTextCost(model Model, usage Usage) (float64, bool) {
-	charge, err := priceTextEvidence(usage.TextEvidence, model.Metadata[textPriceKey], model.Metadata[textPriceQuantumKey])
+	charge, err := priceTextEvidence(usage.TextEvidence, model.Metadata[textPriceKey], model.Metadata[textPriceQuantumKey], "USD")
 	if err != nil {
 		return 0, false
 	}
-	amount, err := strconv.ParseFloat(charge.USD, 64)
+	amount, err := strconv.ParseFloat(charge.Amount, 64)
 	return amount, err == nil
 }
 
@@ -181,7 +181,7 @@ func shadowTextPrice(result meteringShadowCharge, usage Usage, price *meteringPr
 		result.Reason = "missing_price"
 		return result
 	}
-	charge, err := priceTextEvidence(evidence, price.TextPrice, price.TextPriceQuantum)
+	charge, err := priceTextEvidence(evidence, price.TextPrice, price.TextPriceQuantum, price.baseCurrency())
 	if err == errTextSubmissionUnconfirmed {
 		result.Reason = "possibly_sent"
 		return result

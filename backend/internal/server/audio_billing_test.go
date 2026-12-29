@@ -188,7 +188,7 @@ func TestAudioDurationStatementIncludesNativeQuantityAndPrice(t *testing.T) {
 	model := Model{Modality: "audio", Metadata: map[string]string{audioSecondPriceKey: "0.02"}}
 	usage := captureAudioDuration(Usage{}, map[string]any{"duration": 12.5}, true)
 	usage = priceUsage(model, usage)
-	price := legacyMeteringPrice(model, time.Now().UTC(), false)
+	price := legacyMeteringPrice(model, time.Now().UTC(), false, "USD")
 	evidence := &statementEvidence{Admission: &meteringRequestSnapshot{RequestID: "audio-statement", LegacyPrice: &price}, Settlement: &struct {
 		Tenant   meteringShadowCharge    `json:"tenant"`
 		Attempts []meteringAttemptCharge `json:"attempts"`

@@ -40,7 +40,7 @@ func TestTranscriptionStreamCombinesEnvelopeUsage(t *testing.T) {
 				if math.Abs(priced.CostUSD-multiplier*tc.cost) > 1e-12 {
 					t.Fatalf("envelope evidence changed billing: %+v", priced)
 				}
-				resolved := legacyMeteringPrice(model, time.Now().UTC(), false)
+				resolved := legacyMeteringPrice(model, time.Now().UTC(), false, "USD")
 				charge := shadowPrice(&resolved, priced, priced.CostUSD)
 				if charge.AudioEvidence == nil || charge.AudioEvidence.Seconds == nil || *charge.AudioEvidence.Seconds != 12.5 || charge.AudioEvidence.BillingUnit != tc.unit {
 					t.Fatalf("envelope evidence lost from settlement: %+v", charge)

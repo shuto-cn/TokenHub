@@ -47,7 +47,7 @@ func providerLegacyMeteringKnown(snapshot *meteringAttemptSnapshot, usage Usage)
 	if snapshot == nil || snapshot.LegacyModel == nil {
 		return false
 	}
-	price := legacyMeteringPrice(*snapshot.LegacyModel, snapshot.At, true)
+	price := legacyMeteringPrice(*snapshot.LegacyModel, snapshot.At, true, snapshot.Price.baseCurrency())
 	// Use the same usage-presence and consistency checks as shadow pricing. This
 	// keeps an exact card from making an unknown legacy comparison look like zero.
 	return shadowPrice(&price, usage, 0).Charge != nil

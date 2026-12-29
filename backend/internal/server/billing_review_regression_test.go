@@ -125,7 +125,7 @@ func TestMeteringProviderLegacyZerosRequireEvidencePerBucket(t *testing.T) {
 		{"explicit_free_period", Model{PricingPeriods: []ModelPricingPeriod{{InputPriceUSDPer1M: &zero, OutputPriceUSDPer1M: &zero, CacheReadPriceUSDPer1M: &zero}}}, Usage{PromptTokens: 100, CachedInputTokens: 50, CompletionTokens: 1}, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			price := legacyMeteringPrice(tc.model, time.Now().UTC(), true)
+			price := legacyMeteringPrice(tc.model, time.Now().UTC(), true, "USD")
 			charge := shadowPrice(&price, tc.usage, 0)
 			if (charge.Status == "pending") != tc.pending {
 				t.Fatalf("unexpected pricing evidence: %+v", charge)

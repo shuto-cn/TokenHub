@@ -26,20 +26,20 @@ func validateAudioPriceMetadata(metadata map[string]string) error {
 	return validateTextPriceMetadata(metadata)
 }
 
-func priceAudioEvidence(e *AudioUsageEvidence, rate string) (metering.Charge, error) {
+func priceAudioEvidence(e *AudioUsageEvidence, rate, base string) (metering.Charge, error) {
 	if e == nil || e.Seconds == nil || (*e.Seconds < 0 || math.IsNaN(*e.Seconds) || math.IsInf(*e.Seconds, 0)) ||
 		(e.Source != "upstream" && e.Source != "plugin") {
 		return metering.Charge{}, fmt.Errorf("audio duration evidence is missing or invalid")
 	}
-	return metering.PriceDuration(audioEvidenceQuantity(e), rate)
+	return metering.PriceDuration(audioEvidenceQuantity(e), rate, base)
 }
 
 func nativeAudioCost(model Model, usage Usage) (float64, bool) {
-	charge, err := priceAudioEvidence(audioDurationEvidence(usage), model.Metadata[audioSecondPriceKey])
+	charge, err := priceAudioEvidence(audioDurationEvidence(usage), model.Metadata[audioSecondPriceKey], "USD")
 	if err != nil {
 		return 0, false
 	}
-	amount, err := strconv.ParseFloat(charge.USD, 64)
+	amount, err := strconv.ParseFloat(charge.Amount, 64)
 	return amount, err == nil && !math.IsInf(amount, 0)
 }
 
@@ -62,7 +62,7 @@ func shadowAudioPrice(result meteringShadowCharge, usage Usage) meteringShadowCh
 		result.Reason = "missing_price"
 		return result
 	}
-	charge, err := priceAudioEvidence(evidence, result.Price.AudioPricePerSecond)
+	charge, err := priceAudioEvidence(evidence, result.Price.AudioPricePerSecond, result.Price.baseCurrency())
 	if err != nil {
 		result.Reason = "native_unit_price_required"
 		return result

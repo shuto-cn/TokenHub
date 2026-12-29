@@ -189,11 +189,14 @@ func buildStatement(tx *gorm.DB, out *statementResult) error {
 
 func appendTenantStatement(out *statementResult, item *statementEvidence, model string) {
 	a := item.Admission
-	row := statementRow{ID: a.RequestID + ":tenant", RequestID: a.RequestID, Source: "tenant", At: item.At, Timezone: out.Query.Timezone, ProjectID: a.ProjectID, TeamID: a.TeamID, APIKeyID: a.APIKeyID, Model: model, Currency: "USD", Status: "pending", Reason: "settlement_missing"}
+	snapshotBase := a.Price.baseCurrency()
+	row := statementRow{ID: a.RequestID + ":tenant", RequestID: a.RequestID, Source: "tenant", At: item.At, Timezone: out.Query.Timezone, ProjectID: a.ProjectID, TeamID: a.TeamID, APIKeyID: a.APIKeyID, Model: model, Currency: snapshotBase, Status: "pending", Reason: "settlement_missing"}
 	if item.Settlement != nil {
 		t := item.Settlement.Tenant
 		row.Amount = statementString(t.LegacyUSD)
-		row.USD = row.Amount
+		if usd, usdErr := statementUSDEquivalent(t.LegacyUSD, snapshotBase, out.billingBase, out.billingUSDExchangeRate); usdErr == nil {
+			row.USD = statementString(usd)
+		}
 		row.Units = t.Units
 		row.Status = "legacy_incomplete"
 		row.Reason = "historical_price_incomplete"
@@ -204,17 +207,18 @@ func appendTenantStatement(out *statementResult, item *statementEvidence, model 
 			price = &a.Price
 		}
 		if price != nil {
-			charge, err := metering.Price(price.Rates, t.Units, "USD", "")
+			priceBase := price.baseCurrency()
+			charge, err := metering.Price(price.Rates, t.Units, price.Currency, price.ExchangeRate, priceBase)
 			if evidence := retrievalPricingEvidence(price.Modality, Usage{RetrievalEvidence: t.Evidence}); validNativeRetrievalEvidence(evidence) {
-				charge, err = metering.PriceNative(evidence.Unit, *evidence.Quantity, price.SearchUnitPrice, "USD", "")
+				charge, err = metering.PriceNative(evidence.Unit, *evidence.Quantity, price.SearchUnitPrice, priceBase, "", priceBase)
 			}
 			if price.Modality == "audio" && t.AudioEvidence != nil && t.AudioEvidence.BillingUnit == "audio_second" {
-				charge, err = priceAudioEvidence(t.AudioEvidence, price.AudioPricePerSecond)
+				charge, err = priceAudioEvidence(t.AudioEvidence, price.AudioPricePerSecond, priceBase)
 			}
 			if t.TextEvidence != nil && t.TextEvidence.Unit == "character" {
-				charge, err = priceTextEvidence(t.TextEvidence, price.TextPrice, price.TextPriceQuantum)
+				charge, err = priceTextEvidence(t.TextEvidence, price.TextPrice, price.TextPriceQuantum, priceBase)
 			}
-			if err == nil && equalStatementMoney(charge.Amount, t.LegacyUSD) && t.Status == "estimated" {
+			if err == nil && equalStatementMoney(charge.USD, t.LegacyUSD) && t.Status == "estimated" {
 				row.Status = "estimated"
 				row.Reason = "recorded_tenant_charge"
 				publicPrice := *price
@@ -244,9 +248,11 @@ func appendAttemptStatements(out *statementResult, item *statementEvidence, mode
 		if q.Side == "provider" && q.Model != "" && q.Model != attempt.UpstreamModel {
 			continue
 		}
-		row := statementRow{ID: attempt.ID, RequestID: a.RequestID, Source: "provider_estimate", At: attempt.At, Timezone: q.Timezone, ProjectID: a.ProjectID, TeamID: a.TeamID, APIKeyID: a.APIKeyID, Model: attempt.UpstreamModel, ProviderID: attempt.ProviderID, ResourceID: attempt.ResourceID, Currency: "USD", Status: "pending", Reason: "possibly_sent", Price: attempt.Price}
+		row := statementRow{ID: attempt.ID, RequestID: a.RequestID, Source: "provider_estimate", At: attempt.At, Timezone: q.Timezone, ProjectID: a.ProjectID, TeamID: a.TeamID, APIKeyID: a.APIKeyID, Model: attempt.UpstreamModel, ProviderID: attempt.ProviderID, ResourceID: attempt.ResourceID, Currency: out.billingBase, Status: "pending", Reason: "possibly_sent", Price: attempt.Price}
+		snapshotBase := out.billingBase
 		if attempt.Price != nil {
 			row.Currency = attempt.Price.Currency
+			snapshotBase = attempt.Price.baseCurrency()
 		}
 		if item.Settlement != nil {
 			for _, completion := range item.Settlement.Attempts {
@@ -260,7 +266,9 @@ func appendAttemptStatements(out *statementResult, item *statementEvidence, mode
 						row.Currency = priced.Charge.Currency
 						row.Lines = priced.Charge.Lines
 						if priced.Charge.USD != "" {
-							row.USD = statementString(priced.Charge.USD)
+							if usd, usdErr := statementUSDEquivalent(priced.Charge.USD, snapshotBase, out.billingBase, out.billingUSDExchangeRate); usdErr == nil {
+								row.USD = statementString(usd)
+							}
 						}
 					}
 					break
@@ -272,7 +280,7 @@ func appendAttemptStatements(out *statementResult, item *statementEvidence, mode
 	// A settled request with no attempt evidence cannot prove procurement was
 	// free (legacy transports and gateway cache paths must not fabricate cost).
 	if len(item.Attempts) == 0 && out.Query.Side == "margin" {
-		out.Rows = append(out.Rows, statementRow{ID: a.RequestID + ":unknown-provider", Source: "provider_estimate", RequestID: a.RequestID, At: item.At, Timezone: out.Query.Timezone, ProjectID: a.ProjectID, Model: model, Currency: "USD", Status: "legacy_incomplete", Reason: "attempt_evidence_missing"})
+		out.Rows = append(out.Rows, statementRow{ID: a.RequestID + ":unknown-provider", Source: "provider_estimate", RequestID: a.RequestID, At: item.At, Timezone: out.Query.Timezone, ProjectID: a.ProjectID, Model: model, Currency: out.billingBase, Status: "legacy_incomplete", Reason: "attempt_evidence_missing"})
 	}
 }
 
@@ -285,12 +293,15 @@ func appendLegacyStatement(out *statementResult, u UsageRecord, upstreamModel st
 	if !statementMatches(matchQuery, u.ProjectID, u.ModelName) {
 		return
 	}
-	base := statementRow{ID: u.ID, RequestID: u.RequestID, At: u.CreatedAt, Timezone: q.Timezone, ProjectID: u.ProjectID, APIKeyID: u.APIKeyID, Model: u.ModelName, Currency: "USD", Status: "legacy_incomplete", Reason: "historical_evidence_incomplete", Units: metering.Units{Input: u.InputTokens - u.CachedInputTokens - u.CacheWriteTokens, CacheRead: u.CachedInputTokens, CacheWrite: u.CacheWriteTokens - u.CacheWrite5mTokens - u.CacheWrite1hTokens, CacheWrite5m: u.CacheWrite5mTokens, CacheWrite1h: u.CacheWrite1hTokens, Output: u.OutputTokens}}
+	base := statementRow{ID: u.ID, RequestID: u.RequestID, At: u.CreatedAt, Timezone: q.Timezone, ProjectID: u.ProjectID, APIKeyID: u.APIKeyID, Model: u.ModelName, Currency: out.billingBase, Status: "legacy_incomplete", Reason: "historical_evidence_incomplete", Units: metering.Units{Input: u.InputTokens - u.CachedInputTokens - u.CacheWriteTokens, CacheRead: u.CachedInputTokens, CacheWrite: u.CacheWriteTokens - u.CacheWrite5mTokens - u.CacheWrite1hTokens, CacheWrite5m: u.CacheWrite5mTokens, CacheWrite1h: u.CacheWrite1hTokens, Output: u.OutputTokens}}
 	if q.Side != "provider" {
 		row := base
 		row.Source = "tenant"
-		row.Amount = statementString(strconv.FormatFloat(u.CostUSD, 'f', 12, 64))
-		row.USD = row.Amount
+		amount := strconv.FormatFloat(u.CostUSD, 'f', 12, 64)
+		row.Amount = statementString(amount)
+		if usd, usdErr := statementUSDEquivalent(amount, out.billingBase, out.billingBase, out.billingUSDExchangeRate); usdErr == nil {
+			row.USD = statementString(usd)
+		}
 		out.Rows = append(out.Rows, row)
 	}
 	if q.Side != "tenant" {
@@ -310,8 +321,11 @@ func appendLegacyStatement(out *statementResult, u UsageRecord, upstreamModel st
 		row.ProviderID = u.ProviderID
 		row.ResourceID = u.ProviderResourceID
 		if u.ProviderCostUSD > 0 {
-			row.Amount = statementString(strconv.FormatFloat(u.ProviderCostUSD, 'f', 12, 64))
-			row.USD = row.Amount
+			amount := strconv.FormatFloat(u.ProviderCostUSD, 'f', 12, 64)
+			row.Amount = statementString(amount)
+			if usd, usdErr := statementUSDEquivalent(amount, out.billingBase, out.billingBase, out.billingUSDExchangeRate); usdErr == nil {
+				row.USD = statementString(usd)
+			}
 		}
 		out.Rows = append(out.Rows, row)
 	}

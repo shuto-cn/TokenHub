@@ -3,23 +3,23 @@ package metering
 import "testing"
 
 func TestNativeSearchUnitsAreNotTokenRates(t *testing.T) {
-	charge, err := PriceNative("search_unit", 2, "0.002", "USD", "")
+	charge, err := PriceNative("search_unit", 2, "0.002", "USD", "", "USD")
 	if err != nil || charge.USD != "0.004000000000" || charge.Lines[0].Kind != "search_unit" {
 		t.Fatalf("charge=%+v err=%v", charge, err)
 	}
 	for _, quantity := range []int64{0, 1} {
-		if _, err := PriceNative("search_unit", quantity, "", "USD", ""); err == nil {
+		if _, err := PriceNative("search_unit", quantity, "", "USD", "", "USD"); err == nil {
 			t.Fatal("missing rate treated as free")
 		}
 	}
-	if _, err := PriceNative("search_unit", -1, "1", "USD", ""); err == nil {
+	if _, err := PriceNative("search_unit", -1, "1", "USD", "", "USD"); err == nil {
 		t.Fatal("negative quantity accepted")
 	}
 }
 
 func TestPriceTextCharactersUsesVendorQuantum(t *testing.T) {
 	// MiniMax speech-2.8-hd: CNY 3.50 per 10,000 characters.
-	charge, err := PriceTextCharacters(25000, 10000, "3.5", "CNY", "0.14")
+	charge, err := PriceTextCharacters(25000, 10000, "3.5", "CNY", "0.14", "USD")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -30,17 +30,17 @@ func TestPriceTextCharactersUsesVendorQuantum(t *testing.T) {
 		t.Fatalf("unexpected line: %+v", charge.Lines)
 	}
 
-	perCharacter, err := PriceTextCharacters(25000, 1, "0.00035", "USD", "")
+	perCharacter, err := PriceTextCharacters(25000, 1, "0.00035", "USD", "", "USD")
 	if err != nil || perCharacter.USD != "8.750000000000" {
 		t.Fatalf("per-character rate disagreed with quantum rate: %+v err=%v", perCharacter, err)
 	}
-	if _, err := PriceTextCharacters(1, 0, "1", "USD", ""); err == nil {
+	if _, err := PriceTextCharacters(1, 0, "1", "USD", "", "USD"); err == nil {
 		t.Fatal("zero quantum accepted")
 	}
-	if _, err := PriceTextCharacters(-1, 10000, "1", "USD", ""); err == nil {
+	if _, err := PriceTextCharacters(-1, 10000, "1", "USD", "", "USD"); err == nil {
 		t.Fatal("negative quantity accepted")
 	}
-	if _, err := PriceTextCharacters(1, 10000, "", "USD", ""); err == nil {
+	if _, err := PriceTextCharacters(1, 10000, "", "USD", "", "USD"); err == nil {
 		t.Fatal("missing rate treated as free")
 	}
 }

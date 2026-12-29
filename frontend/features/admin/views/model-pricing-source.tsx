@@ -2,6 +2,7 @@ import { Link2 } from "lucide-react";
 import type { AppData, Model, ModelPricingPeriod, ProviderModel } from "../core/types";
 import { eligiblePricingSources, pricingSourceLabel } from "../domain/model-pricing-source";
 import { formatTranslationTemplate, languageLocale, tx } from "../i18n/runtime";
+import { formatBillingCurrency } from "../domain/billing-base";
 
 export function ModelPricingSource({ data, values, initialModel, onChange }: { data: AppData; values: Record<string, string>; initialModel?: Model; onChange: (updates: Record<string, string>) => void }) {
   const mode = values.pricing_mode || "custom";
@@ -26,7 +27,7 @@ export function ModelPricingSource({ data, values, initialModel, onChange }: { d
 }
 
 function rate(value: number | undefined) {
-  return value == null ? tx("继承基础价") : new Intl.NumberFormat(languageLocale(), { style: "currency", currency: "USD", maximumFractionDigits: 6 }).format(value);
+  return value == null ? tx("继承基础价") : formatBillingCurrency(value, { maximumFractionDigits: 6 });
 }
 
 function scheduleTime(period: ModelPricingPeriod) {
@@ -69,7 +70,7 @@ export function ModelPricingSourcePreview({ source }: { source: ProviderModel })
     { label: "输出", value: source.output_price_usd_per_1m ?? 0 },
   ];
   return <div className="model-pricing-source-preview" aria-label={tx("来源价格预览")}>
-    <div className="model-pricing-source-heading"><Link2 size={16} /><strong>{tx("来源价格预览")}</strong><span>{tx("USD / 1M tokens")}</span></div>
+    <div className="model-pricing-source-heading"><Link2 size={16} /><strong>{tx("来源价格预览")}</strong><span>{tx("{currency} / 1M tokens")}</span></div>
     <dl className="model-pricing-source-rates">{prices.map(item => <div key={item.label}><dt>{tx(item.label)}</dt><dd>{rate(item.value)}</dd></div>)}</dl>
     <details className="model-pricing-source-cache"><summary>{tx("缓存写入价格")}</summary><dl className="model-pricing-source-rates">
       <div><dt>{tx("缓存写入")}</dt><dd>{rate(cacheWrite)}</dd></div>

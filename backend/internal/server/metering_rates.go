@@ -37,23 +37,40 @@ type meteringPriceSnapshot struct {
 	ExchangeRate        string                 `json:"exchange_rate,omitempty"`
 	Version             string                 `json:"version"`
 	Currency            string                 `json:"currency"`
+	BaseCurrency        string                 `json:"base_currency,omitempty"`
 	Source              string                 `json:"source"`
 	At                  time.Time              `json:"at"`
 	Period              string                 `json:"period,omitempty"`
 	Rates               metering.Rates         `json:"rates"`
 }
 
+// baseCurrency returns the accounting base recorded with the snapshot. Snapshots
+// created before the base currency setting existed were USD-denominated.
+func (p *meteringPriceSnapshot) baseCurrency() string {
+	if p == nil || p.BaseCurrency == "" {
+		return "USD"
+	}
+	return p.BaseCurrency
+}
+
 func (card meteringRateCard) validate() error {
+	return card.validateFor(defaultBillingCurrency)
+}
+
+func (card meteringRateCard) validateFor(base string) error {
 	if card.Kind != "tenant" && card.Kind != "provider" {
 		return fmt.Errorf("kind must be tenant or provider")
 	}
 	if strings.TrimSpace(card.Target) == "" || strings.TrimSpace(card.Source) == "" {
 		return fmt.Errorf("target and source are required")
 	}
-	if card.Kind == "tenant" && card.Currency != "USD" {
-		return fmt.Errorf("tenant prices must use USD")
+	if base == "" {
+		base = defaultBillingCurrency
 	}
-	if _, err := metering.Price(card.Rates, metering.Units{}, card.Currency, ""); err != nil {
+	if card.Kind == "tenant" && card.Currency != base {
+		return fmt.Errorf("tenant prices must use the billing currency %s", base)
+	}
+	if _, err := metering.Price(card.Rates, metering.Units{}, card.Currency, "", base); err != nil {
 		return err
 	}
 	if err := card.Rates.Validate(card.Kind == "tenant"); err != nil {
@@ -74,8 +91,8 @@ func (card meteringRateCard) validate() error {
 	return validateModelPricingPeriods(periods)
 }
 
-func (card meteringRateCard) at(at time.Time) meteringPriceSnapshot {
-	snapshot := meteringPriceSnapshot{Version: card.ID, Currency: card.Currency, Source: card.Source, At: at, Rates: card.Rates}
+func (card meteringRateCard) at(at time.Time, base string) meteringPriceSnapshot {
+	snapshot := meteringPriceSnapshot{Version: card.ID, Currency: card.Currency, BaseCurrency: base, Source: card.Source, At: at, Rates: card.Rates}
 	for _, period := range card.Periods {
 		if !pricingPeriodMatches(period.ModelPricingPeriod, at) {
 			continue

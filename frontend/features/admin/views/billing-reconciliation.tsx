@@ -2,6 +2,7 @@ import { CalendarRange, CirclePause, CirclePlay, Download, Eye, LockKeyhole, Plu
 import { type FormEvent, useState } from "react";
 import { type ApiContext, type AppData, type ReconciliationDetail, type ReconciliationItem, type ReconciliationRule, type ReconciliationRun } from "../core/types";
 import { languageLocale, tx } from "../i18n/runtime";
+import { billingCurrencyCode, billingUSDExchangeRate } from "../domain/billing-base";
 import { adminFetch, readAdminError } from "../resources/payloads";
 import { DataSection, SimpleTable, StatusPill } from "../shared/ui";
 
@@ -242,7 +243,7 @@ function ReconciliationRuleEditor({ api, connectors, onClose, onSaved }: { api: 
       name: "", connector_id: connectors[0]?.id ?? "", granularity: supportsDetail ? "detail" : "day",
       match_dimensions: supportsDetail ? ["request_id", "model", "currency"] : ["model", "currency"],
       amount_tolerance: "0.01", ratio_tolerance: "0.01", time_window_minutes: "15", billing_delay_minutes: "60",
-      schedule_interval_minutes: "0", timezone: "UTC", currency: "USD", usd_exchange_rate: "1", dimension_mappings: "{}",
+      schedule_interval_minutes: "0", timezone: "UTC", currency: billingCurrencyCode(), usd_exchange_rate: billingCurrencyCode() === "USD" ? "1" : billingUSDExchangeRate(), dimension_mappings: "{}",
     };
   });
   const [busy, setBusy] = useState(false);
@@ -322,7 +323,7 @@ function ReconciliationRuleEditor({ api, connectors, onClose, onSaved }: { api: 
           <label className="field"><span>{tx("明细时间窗口（分钟）")}</span><input min="0" max="1440" type="number" value={values.time_window_minutes} onChange={(event) => update("time_window_minutes", event.target.value)} /></label>
           <label className="field"><span>{tx("账单延迟（分钟）")}</span><input min="0" max="43200" type="number" value={values.billing_delay_minutes} onChange={(event) => update("billing_delay_minutes", event.target.value)} /></label>
           <label className="field"><span>{tx("定时周期（分钟，0 为手动）")}</span><input min="0" max="43200" type="number" value={values.schedule_interval_minutes} onChange={(event) => update("schedule_interval_minutes", event.target.value)} /></label>
-          <label className="field"><span>{tx("币种")}</span><input maxLength={3} placeholder="USD" value={values.currency} onChange={(event) => update("currency", event.target.value.toUpperCase())} required /></label>
+          <label className="field"><span>{tx("币种")}</span><input maxLength={3} placeholder={billingCurrencyCode()} value={values.currency} onChange={(event) => update("currency", event.target.value.toUpperCase())} required /></label>
           <label className="field"><span>{tx("USD 汇率（1 USD = 目标币种）")}</span><input inputMode="decimal" value={values.usd_exchange_rate} onChange={(event) => update("usd_exchange_rate", event.target.value)} required /></label>
           <label className="field reconciliation-wide-field"><span>{tx("Provider 维度映射（JSON）")}</span><textarea rows={5} value={values.dimension_mappings} onChange={(event) => update("dimension_mappings", event.target.value)} /><small>{tx("外部值映射到 TokenHub 的 Provider、资源账号、模型或项目标识。")}</small></label>
           {error ? <div className="billing-inline-error reconciliation-wide-field" role="alert">{error}</div> : null}

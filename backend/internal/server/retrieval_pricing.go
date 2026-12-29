@@ -21,10 +21,10 @@ func nativeRetrievalCost(model Model, usage Usage) (float64, bool) {
 	if !validNativeRetrievalEvidence(e) {
 		return 0, false
 	}
-	charge, err := metering.PriceNative(e.Unit, *e.Quantity, model.Metadata[retrievalSearchUnitPriceKey], "USD", "")
+	charge, err := metering.PriceNative(e.Unit, *e.Quantity, model.Metadata[retrievalSearchUnitPriceKey], "USD", "", "USD")
 	if err != nil {
 		return 0, false
 	}
-	amount, err := strconv.ParseFloat(charge.USD, 64)
+	amount, err := strconv.ParseFloat(charge.Amount, 64)
 	return amount, err == nil
 }

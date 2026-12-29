@@ -5,6 +5,8 @@ import { translations } from "./translations";
 export { type AppLanguage, languageFromLocales, languageOptions, preferredLanguage };
 
 export let activeLanguage: AppLanguage = "en";
+export let activeBillingCurrency = "CNY";
+export let activeBillingUSDExchangeRate = "7.2";
 
 export function readSavedLanguage(): AppLanguage {
   if (typeof window === "undefined") return "en";
@@ -16,10 +18,18 @@ export function setActiveLanguage(language: AppLanguage) {
   activeLanguage = language;
 }
 
+export function setActiveBillingSettings(currency?: unknown, usdExchangeRate?: unknown) {
+  const code = typeof currency === "string" ? currency.trim().toUpperCase() : "";
+  if (/^[A-Z]{3}$/.test(code)) activeBillingCurrency = code;
+  const rate = typeof usdExchangeRate === "string" ? usdExchangeRate.trim() : typeof usdExchangeRate === "number" ? String(usdExchangeRate) : "";
+  if (/^(0|[1-9][0-9]{0,17})(\.[0-9]{1,12})?$/.test(rate) && /[1-9]/.test(rate)) activeBillingUSDExchangeRate = activeBillingCurrency === "USD" ? "1" : rate;
+  if (activeBillingCurrency === "USD") activeBillingUSDExchangeRate = "1";
+}
+
 export function tx(value: string | undefined | null) {
   if (!value) return "";
-  if (activeLanguage === "zh-CN") return value;
-  return translations[activeLanguage][value] ?? translateGeneratedText(value, activeLanguage) ?? value;
+  const text = activeLanguage === "zh-CN" ? value : translations[activeLanguage][value] ?? translateGeneratedText(value, activeLanguage) ?? value;
+  return text.replaceAll("{currency}", activeBillingCurrency);
 }
 
 export function formatTranslationTemplate(template: string, values: Record<string, string>) {

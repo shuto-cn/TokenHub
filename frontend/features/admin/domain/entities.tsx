@@ -4,6 +4,7 @@ import { type AdminResource, type AdminUser, type APIKey, type AppData, DEFAULT_
 import { imageCapabilityProfileForModel, type ImageCapabilityProfile, providerImageCapabilityProfilesFromActions } from "./provider-image-capability";
 import { modelCategory, modelCategoryLabel } from "./catalog";
 import { formatMoney, modelCategoryRank } from "./formatting";
+import { billingMoneySymbol } from "./billing-base";
 import { compactList, enumValueLabel, fieldKeyLabel, fieldValueLabel, providerTypeLabelFromData, roleLabel, splitList } from "./labels";
 import { isProviderAccountResourceForData } from "./provider-resource-types";
 import { tx } from "../i18n/runtime";
@@ -736,13 +737,14 @@ export function modelPriceSummary(model: Model) {
   if (followsProviderPricing(model) && model.pricing_available === false) return tx("来源价格暂不可用");
   if (followsProviderPricing(model)) return tx("跟随上游定价");
   const embedding = model.embedding_price_usd_per_1m || 0;
+  const symbol = billingMoneySymbol();
   if (model.modality === "embedding" || embedding > 0) {
-    return `$${formatMoney(embedding)}/1M`;
+    return `${symbol}${formatMoney(embedding)}/1M`;
   }
   const input = model.input_price_usd_per_1m || 0;
   const output = model.output_price_usd_per_1m || 0;
-  if (!input && !output) return "$-";
-  return `$${formatMoney(input)} / $${formatMoney(output)}`;
+  if (!input && !output) return `${symbol}-`;
+  return `${symbol}${formatMoney(input)} / ${symbol}${formatMoney(output)}`;
 }
 
 export function fieldSummary(fields?: Record<string, unknown>) {

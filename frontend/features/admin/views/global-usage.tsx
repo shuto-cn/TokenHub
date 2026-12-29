@@ -5,6 +5,7 @@ import type { AdminUser, ApiContext, AppData, UsageBreakdownRow } from "../core/
 import type { UsageRange, UsageReport } from "../core/usage-report-types";
 import { apiKeyAuditLabel, costCenterLabel, findProvider, projectName, providerResourceAuditLabel, usageMemberLabel } from "../domain/entities";
 import { compactNumber, formatNumber } from "../domain/formatting";
+import { formatBillingCurrency } from "../domain/billing-base";
 import { formatTranslationTemplate, languageLocale, tx } from "../i18n/runtime";
 import { adminFetch, isAuthExpiredError, readAdminError } from "../resources/payloads";
 import { DataSection, SimpleTable } from "../shared/ui";
@@ -117,7 +118,7 @@ function UsageTable({ title, label, rows, name, paginationKey }: {
 }
 
 function usageMoney(value: number) {
-  return new Intl.NumberFormat(languageLocale(), { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 6 }).format(value);
+  return formatBillingCurrency(value, { minimumFractionDigits: 2, maximumFractionDigits: 6 });
 }
 
 function usageWindowLabel(report: UsageReport) {

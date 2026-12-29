@@ -24,7 +24,8 @@ type meteringAttemptEvidence struct {
 }
 
 type meteringPriceEvidence struct {
-	Version string `json:"version"`
+	Version      string `json:"version"`
+	BaseCurrency string `json:"base_currency"`
 }
 
 type meteringChargeEvidence struct {
@@ -99,7 +100,11 @@ func applyZeroCostEvidence(db *gorm.DB, usages []reconciliation.Usage) error {
 					continue
 				}
 				amount := final.Pricing.Charge.USD
-				if final.Pricing.Charge.Currency == "USD" {
+				base := final.Pricing.Price.BaseCurrency
+				if base == "" {
+					base = "USD"
+				}
+				if final.Pricing.Charge.Currency == base {
 					amount = final.Pricing.Charge.Amount
 				}
 				if parsed, err := metering.Decimal(amount); err == nil && parsed.Sign() == 0 {

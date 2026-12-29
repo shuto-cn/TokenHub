@@ -7,6 +7,7 @@ import { auditRequestPagePath, auditRequestTimeRangeParameters, type AuditReques
 import { copyText } from "../domain/clipboard";
 import { apiKeyAuditLabel, projectName, providerAttemptLabel, providerAuditLabel, providerResourceAuditLabel } from "../domain/entities";
 import { compactNumber, formatMoney, formatNumber, formatTime } from "../domain/formatting";
+import { billingMoneySymbol } from "../domain/billing-base";
 import { actionLabel, enumValueLabel, resourceTypeLabel } from "../domain/labels";
 import { countWithUnit, routeAttemptCountText, tx } from "../i18n/runtime";
 import { adminFetch, isAuthExpiredError } from "../resources/payloads";
@@ -497,8 +498,8 @@ export function RequestDetailPanel({
         </div>
         <div className="request-usage-total">
           <UsageStat label="总量" value={detail.usage.length ? formatNumber(usageTotals.total_tokens) : "—"} />
-          <UsageStat label="对外计费" value={detail.usage.length ? `$${formatMoney(usageTotals.estimated_cost_usd)}` : "—"} />
-          {showProviderCost ? <UsageStat label="渠道真实成本" value={detail.usage.length ? `$${formatMoney(usageTotals.provider_cost_usd)}` : "—"} /> : null}
+          <UsageStat label="对外计费" value={detail.usage.length ? `${billingMoneySymbol()}${formatMoney(usageTotals.estimated_cost_usd)}` : "—"} />
+          {showProviderCost ? <UsageStat label="渠道真实成本" value={detail.usage.length ? `${billingMoneySymbol()}${formatMoney(usageTotals.provider_cost_usd)}` : "—"} /> : null}
         </div>
       </div>
 

@@ -14,7 +14,7 @@ func TestProviderConfirmedZeroPricesAreKnownInMetering(t *testing.T) {
 		t.Run("status_"+status, func(t *testing.T) {
 			model := providerModelCostModel(ProviderModel{Modality: "chat", Metadata: map[string]string{"pricing_status": status}})
 			at := time.Now().UTC()
-			price := legacyMeteringPrice(model, at, true)
+			price := legacyMeteringPrice(model, at, true, "USD")
 			charge := shadowPrice(&price, usage, 0)
 			known := providerLegacyMeteringKnown(&meteringAttemptSnapshot{LegacyModel: &model, At: at}, usage)
 			if status == "configured" {
@@ -34,7 +34,7 @@ func TestProviderPriceConfirmationKeepsCacheWriteAndUsageContracts(t *testing.T)
 		CacheWritePriceConfiguration: CacheWritePriceConfiguration{CacheWritePriceConfigured: true, CacheWrite5mPriceConfigured: true},
 		Metadata:                     map[string]string{"pricing_status": "configured"},
 	}
-	price := legacyMeteringPrice(model, time.Now(), true)
+	price := legacyMeteringPrice(model, time.Now(), true, "USD")
 	if price.Rates.Input != "2" || price.Rates.Output != "0" || price.Rates.CacheRead != "0" || price.Rates.CacheWrite != "3" || price.Rates.CacheWrite5m != "0" || price.Rates.CacheWrite1h != "3" {
 		t.Fatalf("confirmation changed configured or inherited cache-write rates: %+v", price.Rates)
 	}
@@ -52,12 +52,12 @@ func TestProviderPriceConfirmationKeepsCacheWriteAndUsageContracts(t *testing.T)
 func TestInventoryConfirmationDoesNotConfirmHiddenRetrievalRates(t *testing.T) {
 	for _, modality := range []string{"embedding", "rerank"} {
 		model := Model{Modality: modality, Metadata: map[string]string{"pricing_status": "configured"}}
-		price := legacyMeteringPrice(model, time.Now(), true)
+		price := legacyMeteringPrice(model, time.Now(), true, "USD")
 		if price.Rates.Input != "" {
 			t.Fatalf("%s bypassed its explicit retrieval confirmation", modality)
 		}
 		model.Metadata["retrieval_pricing_confirmed"] = "true"
-		price = legacyMeteringPrice(model, time.Now(), true)
+		price = legacyMeteringPrice(model, time.Now(), true, "USD")
 		if price.Rates.Input != "0" || price.Rates.Output != "" || price.Rates.CacheRead != "" {
 			t.Fatalf("%s confirmed hidden prices: %+v", modality, price.Rates)
 		}

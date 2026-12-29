@@ -13,11 +13,11 @@ type statementCurrencyConversion struct {
 	USDExchangeRate string `json:"usd_exchange_rate"`
 }
 
-func (q *statementQuery) validateDisplayCurrency() error {
+func (q *statementQuery) validateDisplayCurrency(baseCurrency string) error {
 	q.DisplayCurrency = strings.ToUpper(strings.TrimSpace(q.DisplayCurrency))
 	q.DisplayExchangeRate = strings.TrimSpace(q.DisplayExchangeRate)
 	invalid := func() error {
-		return NewHTTPError(400, "invalid_statement_conversion", "Select USD, CNY, JPY, or RUB and a positive decimal display_exchange_rate (1 USD = target currency); USD requires a rate of 1")
+		return NewHTTPError(400, "invalid_statement_conversion", "Select USD, CNY, JPY, or RUB (or the billing currency) and a positive decimal display_exchange_rate (1 USD = target currency); USD requires a rate of 1")
 	}
 	switch q.DisplayCurrency {
 	case "":
@@ -31,7 +31,9 @@ func (q *statementQuery) validateDisplayCurrency() error {
 		}
 	case "CNY", "JPY", "RUB":
 	default:
-		return invalid()
+		if q.DisplayCurrency == "" || baseCurrency == "" || q.DisplayCurrency != baseCurrency {
+			return invalid()
+		}
 	}
 	rate, err := metering.Decimal(q.DisplayExchangeRate)
 	if err != nil || rate.Sign() <= 0 || q.DisplayCurrency == "USD" && rate.Cmp(big.NewRat(1, 1)) != 0 {

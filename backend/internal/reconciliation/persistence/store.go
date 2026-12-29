@@ -150,9 +150,13 @@ func (s *Store) ListUsages(from, to time.Time, window time.Duration) ([]reconcil
 	if err := s.db.Where("created_at >= ? AND created_at < ?", from.UTC(), to.UTC()).Order("created_at asc, id asc").Find(&rows).Error; err != nil {
 		return nil, err
 	}
+	usdFactor, err := billingToUSDFactor(s.db)
+	if err != nil {
+		return nil, err
+	}
 	result := make([]reconciliation.Usage, len(rows))
 	for i, row := range rows {
-		result[i] = usageFromRecord(row.ID, row.RequestID, row.ProjectID, row.ModelName, row.ProviderID, row.ProviderResourceID, row.CostUSD, row.ProviderCostUSD, row.CreatedAt)
+		result[i] = usageFromRecord(row.ID, row.RequestID, row.ProjectID, row.ModelName, row.ProviderID, row.ProviderResourceID, row.CostUSD*usdFactor, row.ProviderCostUSD*usdFactor, row.CreatedAt)
 	}
 	if err := applyZeroCostEvidence(s.db, result); err != nil {
 		return nil, err

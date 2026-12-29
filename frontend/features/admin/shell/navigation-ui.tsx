@@ -5,6 +5,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { appRole, filterNavItemByAccess, isNavItemActive, isNavParentItem, navGroupsForUser, normalizeSearchText, readRecentViews, roleScopeDescription, standaloneViewMeta, topQuickActionsForUser, topSearchItemsForUser, topSearchResults } from "../core/navigation";
 import { type AdminUser, type AppData, type NavItem, type ViewKey } from "../core/types";
 import { formatMoney, formatNumber, playgroundModels } from "../domain/formatting";
+import { billingMoneySymbol } from "../domain/billing-base";
 import { roleLabel, userInitial } from "../domain/labels";
 import { LanguageSelect } from "../i18n/language-switcher";
 import { type AppLanguage, displayText, tx } from "../i18n/runtime";
@@ -334,7 +335,7 @@ export function pageHeaderChips(view: ViewKey, data: AppData, user: AdminUser) {
     case "billing":
       return [
         { label: "请求", value: totalsReady ? formatNumber(data.summary.request_count) : "—" },
-        { label: "成本", value: totalsReady ? `$${formatMoney(data.summary.estimated_cost_usd)}` : "—" },
+        { label: "成本", value: totalsReady ? `${billingMoneySymbol()}${formatMoney(data.summary.estimated_cost_usd)}` : "—" },
       ];
     case "audit":
       return [

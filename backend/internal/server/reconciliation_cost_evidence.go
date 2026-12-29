@@ -63,11 +63,11 @@ func (s *GormStore) applyZeroCostEvidence(usages []reconciliation.Usage) error {
 			if !ok || attempt.ProviderID != usage.ProviderID || attempt.ResourceID != usage.ProviderResourceID || price == nil || price.Version == "" || charge == nil {
 				continue
 			}
-			usd := charge.USD
-			if charge.Currency == "USD" {
-				usd = charge.Amount
+			amount := charge.USD
+			if charge.Currency == attempt.Price.baseCurrency() {
+				amount = charge.Amount
 			}
-			usage.ProviderCostKnown = equalStatementMoney(usd, "0")
+			usage.ProviderCostKnown = equalStatementMoney(amount, "0")
 		}
 	}
 	return nil

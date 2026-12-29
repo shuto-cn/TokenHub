@@ -42,6 +42,6 @@ describe("BillingRateCards", () => {
     const { container } = render(<BillingRateCards api={{ baseURL: "http://localhost:8080", adminToken: "admin-token" }} data={emptyData()} />);
     fireEvent.submit(container.querySelector("form")!);
     expect(await screen.findByText("元 123,456,789,012,345,678.123456789")).toBeInTheDocument();
-    expect(screen.getByText("$1,234,567.89")).toBeInTheDocument();
+    expect(screen.getByText("元 1,234,567.89")).toBeInTheDocument();
   });
 });

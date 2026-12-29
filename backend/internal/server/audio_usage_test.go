@@ -99,7 +99,7 @@ func TestAudioDurationDoesNotRepriceOtherMediaOrDeclaredTokens(t *testing.T) {
 			if priced.CostUSD != want {
 				t.Fatalf("audio metadata changed token billing: %+v want %g", priced, want)
 			}
-			price := legacyMeteringPrice(model, time.Now().UTC(), false)
+			price := legacyMeteringPrice(model, time.Now().UTC(), false, "USD")
 			shadow := shadowPrice(&price, priced, priced.CostUSD)
 			if shadow.Charge != nil {
 				for _, line := range shadow.Charge.Lines {
@@ -132,7 +132,7 @@ func TestAudioDurationKeepsOriginalDecimalEvidence(t *testing.T) {
 		if err != nil || usage.AudioDurationRaw != "1.234567890123456789" {
 			t.Fatalf("original duration lost: %+v, %v", usage, err)
 		}
-		charge, err := priceAudioEvidence(audioDurationEvidence(usage), "1")
+		charge, err := priceAudioEvidence(audioDurationEvidence(usage), "1", "USD")
 		if err != nil || charge.Lines[0].Quantity != "1.234567890123456789" {
 			t.Fatalf("native precision lost: %+v, %v", charge, err)
 		}

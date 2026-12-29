@@ -13,6 +13,7 @@ import (
 
 func TestReconciliationScopesUsageToBillingConnectorProvider(t *testing.T) {
 	store := NewMemoryStore()
+	setTestBillingSettings(t, store, "USD", "1")
 	connector := createReconciliationTestConnector(t, store, "bcon_reconciliation_scope")
 	connector.Config = map[string]string{"provider_id": "provider-a"}
 	if _, err := store.BillingRepository().UpdateBillingConnector(connector.ID, connector); err != nil {
@@ -56,6 +57,7 @@ func TestReconciliationRequiresExplicitConnectorScope(t *testing.T) {
 
 func TestReconciliationKeepsScopedUsageWhenBillingPeriodIsEmpty(t *testing.T) {
 	store := NewMemoryStore()
+	setTestBillingSettings(t, store, "USD", "1")
 	connector := createReconciliationTestConnector(t, store, "bcon_reconciliation_empty_billing")
 	connector.Config = map[string]string{"provider_id": "provider-a"}
 	if _, err := store.BillingRepository().UpdateBillingConnector(connector.ID, connector); err != nil {
@@ -243,6 +245,7 @@ func TestReconciliationRejectsMalformedCurrencyCodes(t *testing.T) {
 
 func TestReconciliationAccumulatesSubMicroAmountsBeforeRounding(t *testing.T) {
 	store := NewMemoryStore()
+	setTestBillingSettings(t, store, "USD", "1")
 	connector := createReconciliationTestConnector(t, store, "bcon_reconciliation_precision")
 	periodStart := time.Date(2026, time.July, 1, 0, 0, 0, 0, time.UTC)
 	createReconciliationBillingRecords(t, store, []BillingRecord{{

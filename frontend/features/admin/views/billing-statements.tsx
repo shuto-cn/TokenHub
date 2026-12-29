@@ -3,7 +3,8 @@
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
 import { type ApiContext } from "../core/types";
-import { normalizeStatementExchangeRateInput, readStatementCurrencyPreferences, statementCurrencies, statementCurrencyStorageKey, validStatementExchangeRate, type StatementCurrency, type StatementCurrencyPreferences } from "../domain/billing-currency";
+import { defaultStatementExchangeRate, normalizeStatementExchangeRateInput, readStatementCurrencyPreferences, statementCurrencyOptions, statementCurrencyStorageKey, validStatementExchangeRate, type StatementCurrency, type StatementCurrencyPreferences } from "../domain/billing-currency";
+import { billingCurrencyCode } from "../domain/billing-base";
 import { formatStatementAmount, formatStatementQuantity, statementCSV, statementMonth, type StatementQuery, type StatementResult, type StatementSide } from "../domain/billing-statements";
 import { formatTranslationTemplate, languageLocale, tx } from "../i18n/runtime";
 import { adminFetch, readAdminError } from "../resources/payloads";
@@ -34,7 +35,10 @@ export function BillingStatements({ api, side = "tenant", model = "", providerID
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [projectError, setProjectError] = useState("");
-  const [currencyPreferences, setCurrencyPreferences] = useState<StatementCurrencyPreferences>({ currency: "USD", rates: {} });
+  const [currencyPreferences, setCurrencyPreferences] = useState<StatementCurrencyPreferences>(() => {
+    const currency = billingCurrencyCode();
+    return { currency, rates: currency === "USD" ? {} : { [currency]: defaultStatementExchangeRate(currency) } };
+  });
   useEffect(() => {
     try { setCurrencyPreferences(readStatementCurrencyPreferences(window.localStorage.getItem(statementCurrencyStorageKey))); }
     catch { /* Storage may be unavailable in private browser contexts. */ }
@@ -53,6 +57,8 @@ export function BillingStatements({ api, side = "tenant", model = "", providerID
   }, [api]);
   function change(patch: Partial<StatementQuery>) { setQuery(current => ({ ...current, ...patch })); setResult(null); setError(""); }
   function changeCurrency(preferences: StatementCurrencyPreferences, editedCurrency?: StatementCurrency) {
+    const rate = preferences.rates[preferences.currency];
+    if (!editedCurrency && !rate) preferences = { ...preferences, rates: { ...preferences.rates, [preferences.currency]: defaultStatementExchangeRate(preferences.currency) } };
     setCurrencyPreferences(preferences); setResult(null); setError("");
     try {
       const saved = readStatementCurrencyPreferences(window.localStorage.getItem(statementCurrencyStorageKey));
@@ -76,7 +82,7 @@ export function BillingStatements({ api, side = "tenant", model = "", providerID
   async function preview(event: FormEvent) {
     event.preventDefault(); event.stopPropagation(); setError(""); setResult(null);
     const currency = currencyPreferences.currency;
-    const rate = currencyPreferences.rates[currency] ?? "";
+    const rate = currencyPreferences.rates[currency] ?? defaultStatementExchangeRate(currency);
     if (currency !== "USD" && !validStatementExchangeRate(rate)) { setError(tx("请输入大于 0 的手动汇率，最多 18 位整数和 12 位小数。")); return; }
     setBusy(true);
     try {
@@ -102,7 +108,7 @@ export function BillingStatements({ api, side = "tenant", model = "", providerID
   };
   return <DataSection title="费用对账单">
     <p>{tx("仅供费用核对，不代表确认或收付款。导出与当前预览使用同一份数据。")}</p>
-    <p>{tx("换算仅用于对账单显示与导出；收费、价格和预算仍以 USD 记账。币种与手动汇率仅保存在此浏览器，不自动获取汇率。")}</p>
+    <p>{tx("换算仅用于对账单显示与导出；收费、价格和预算仍以 {currency} 记账。币种与手动汇率仅保存在此浏览器，不自动获取汇率。")}</p>
     <form onSubmit={event => void preview(event)}>
       <fieldset disabled={busy} className="statement-fields">
         <label>{tx("对账单类型")}<select value={query.side} onChange={event => change({ side: event.target.value as StatementSide, customer: "", provider_id: "", resource_id: "", model: "", project_ids: [] })}>
@@ -111,8 +117,8 @@ export function BillingStatements({ api, side = "tenant", model = "", providerID
         <label>{tx("开始日期")}<input required type="date" value={query.from} onChange={event => change({ from: event.target.value })} /></label>
         <label>{tx("结束日期（不含）")}<input required type="date" value={query.to} onChange={event => change({ to: event.target.value })} /></label>
         <label>{tx("账期时区")}<input required value={query.timezone} onChange={event => change({ timezone: event.target.value })} /></label>
-        <label>{tx("对账单币种")}<select value={currencyPreferences.currency} onChange={event => changeCurrency({ ...currencyPreferences, currency: event.target.value as StatementCurrency })}>{statementCurrencies.map(currency => <option key={currency} value={currency}>{currency}</option>)}</select></label>
-        {currencyPreferences.currency !== "USD" ? <label>{tx("手动汇率：1 USD 兑目标币种")}<input inputMode="decimal" maxLength={31} value={currencyPreferences.rates[currencyPreferences.currency] ?? ""} onChange={event => changeRate(event.currentTarget)} /></label> : null}
+        <label>{tx("对账单币种")}<select value={currencyPreferences.currency} onChange={event => changeCurrency({ ...currencyPreferences, currency: event.target.value as StatementCurrency })}>{statementCurrencyOptions().map(currency => <option key={currency} value={currency}>{currency}</option>)}</select></label>
+        {currencyPreferences.currency !== "USD" ? <label>{tx("手动汇率：1 USD 兑目标币种")}<input inputMode="decimal" maxLength={31} value={currencyPreferences.rates[currencyPreferences.currency] ?? defaultStatementExchangeRate(currencyPreferences.currency)} onChange={event => changeRate(event.currentTarget)} /></label> : null}
         {query.side !== "provider" ? <>
           <label>{tx("客户名称")}<input required={query.side === "tenant"} maxLength={200} value={query.customer} onChange={event => change({ customer: event.target.value })} /></label>
           <label>{tx("客户项目（可多选）")}<select multiple required={query.side === "tenant"} value={query.project_ids} onChange={event => change({ project_ids: Array.from(event.target.selectedOptions, option => option.value) })}>

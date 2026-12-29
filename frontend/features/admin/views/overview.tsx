@@ -4,6 +4,7 @@ import { appRole, canAccessView } from "../core/navigation";
 import { type AdminUser, type AppData, type AppRole, type RequestLog, type UsageBreakdownRow, type UsagePoint, type ViewKey } from "../core/types";
 import { findProvider, providerResourceAuditLabel } from "../domain/entities";
 import { compactNumber, formatDashboardMoney, formatMoney, formatNumber, playgroundModels } from "../domain/formatting";
+import { billingMoneySymbol } from "../domain/billing-base";
 import { countWithUnit, languageLocale, tx } from "../i18n/runtime";
 import { AdminUIDashboardCards } from "./admin-ui-dashboard-cards";
 import { OverviewStatus, OverviewRecentAlerts, useOverviewSummaryAvailable } from "./overview-status";
@@ -54,7 +55,7 @@ export function OverviewView({
     },
     {
       label: "总成本",
-      value: summaryAvailable ? `$${formatMoney(data.summary.estimated_cost_usd)}` : "—",
+      value: summaryAvailable ? `${billingMoneySymbol()}${formatMoney(data.summary.estimated_cost_usd)}` : "—",
       icon: CircleDollarSign,
       delta: summaryAvailable && series.length > 1 ? overviewDeltaLabel(costValues) : "",
       values: costValues,
@@ -221,7 +222,7 @@ export function RoleUsageMonitorDashboard({
         <UsageMonitorKPI label="请求量" value={formatNumber(stats.requests)} detail={countWithUnit(stats.failedRequests, "次失败", "failed", "件失敗", "failed")} icon={BarChart3} tone="blue" />
         <UsageMonitorKPI label="成功率" value={`${stats.successRate.toFixed(stats.successRate >= 99 ? 1 : 2)}%`} detail={`${formatNumber(stats.successRequests)} / ${formatNumber(stats.requests)}`} icon={Check} tone="green" />
         <UsageMonitorKPI label="平均延迟" value={latencyDisplay(stats.avgLatencyMS)} detail={stats.zeroLatencyRequests > 0 ? countWithUnit(stats.zeroLatencyRequests, "次无延迟记录", "zero-latency", "件の遅延なし", "zero-latency") : tx("最近请求")} icon={Gauge} tone="red" />
-        <UsageMonitorKPI label="总成本" value={`$${formatDashboardMoney(stats.cost)}`} detail={`${tx("总 Token")} ${compactNumber(stats.totalTokens)}`} icon={CircleDollarSign} tone="amber" />
+        <UsageMonitorKPI label="总成本" value={`${billingMoneySymbol()}${formatDashboardMoney(stats.cost)}`} detail={`${tx("总 Token")} ${compactNumber(stats.totalTokens)}`} icon={CircleDollarSign} tone="amber" />
         <UsageMonitorKPI label="Token 消耗" value={compactNumber(stats.totalTokens)} detail={`${tx("输入")} ${compactNumber(stats.inputTokens)} / ${tx("输出")} ${compactNumber(stats.outputTokens)}`} icon={Database} tone="purple" />
       </div>
 
@@ -926,7 +927,7 @@ export function OverviewProviderShare({ rows, totalCost, statusMessage }: Return
       <div className="overview-share-content">
         <div className="overview-donut" style={{ background: overviewDonutGradient(rows) }}>
           <div>
-            <strong>{statusMessage ? "—" : `$${compactNumber(totalCost)}`}</strong>
+            <strong>{statusMessage ? "—" : `${billingMoneySymbol()}${compactNumber(totalCost)}`}</strong>
             <span>{tx("总成本")}</span>
           </div>
         </div>
@@ -997,7 +998,7 @@ export function overviewMetricValue(points: UsagePoint[], metric: OverviewMetric
 }
 
 export function overviewMetricDisplay(value: number, metric: OverviewMetricKey) {
-  if (metric === "cost") return `$${formatMoney(value)}`;
+  if (metric === "cost") return `${billingMoneySymbol()}${formatMoney(value)}`;
   if (metric === "tokens") return compactNumber(value);
   return formatNumber(Math.round(value || 0));
 }

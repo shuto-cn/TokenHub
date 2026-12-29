@@ -10,6 +10,7 @@ import (
 
 func TestMeteringRequestKeepsPublishedPriceAndSettlesShadowOnce(t *testing.T) {
 	store, project, key, _ := setupUserQuotaTest(t, map[string]any{})
+	setTestBillingSettings(t, store, "USD", "1")
 	old := meteringRateCard{Kind: "tenant", Target: "user-quota-model", Currency: "USD", Source: "test", Rates: metering.Rates{Input: "2", CacheRead: "0.5", CacheWrite: "0", CacheWrite5m: "0", CacheWrite1h: "0", Output: "6"}}
 	first, err := store.PublishMeteringCard(old)
 	if err != nil {
@@ -80,7 +81,7 @@ func TestMeteringProviderSnapshotSurvivesPriceChange(t *testing.T) {
 
 func TestMeteringRejectsContradictoryUsageAfterLegacyClamp(t *testing.T) {
 	usage := priceUsage(Model{}, Usage{PromptTokens: 10, CachedInputTokens: 80})
-	price := legacyMeteringPrice(Model{}, time.Now(), false)
+	price := legacyMeteringPrice(Model{}, time.Now(), false, "USD")
 	charge := shadowPrice(&price, usage, 0)
 	if charge.Status != "pending" || charge.Reason != "inconsistent_usage" {
 		t.Fatalf("clamp hid invalid evidence: %+v", charge)
@@ -89,6 +90,7 @@ func TestMeteringRejectsContradictoryUsageAfterLegacyClamp(t *testing.T) {
 
 func TestMeteringFXAndAttemptEvidenceRemainIndependent(t *testing.T) {
 	store, project, key, _ := setupUserQuotaTest(t, map[string]any{})
+	setTestBillingSettings(t, store, "USD", "1")
 	fx, err := store.PublishMeteringExchangeRate(meteringExchangeRate{Currency: "CNY", Rate: "0.14", Source: "test fixture"})
 	if err != nil {
 		t.Fatal(err)

@@ -30,7 +30,7 @@ func statementFixture(t *testing.T, s *GormStore, id, project string, at time.Ti
 		if err := saveMeteringEntry(s.db, aid, "attempt_prepared", id, prepared, prepared.At); err != nil {
 			t.Fatal(err)
 		}
-		charge, err := metering.Price(p.Rates, metering.Units{Input: 1000000}, "USD", "")
+		charge, err := metering.Price(p.Rates, metering.Units{Input: 1000000}, "USD", "", "USD")
 		if err != nil {
 			t.Fatal(err)
 		}

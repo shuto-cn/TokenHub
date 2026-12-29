@@ -96,8 +96,8 @@ func SeedDemoDataWithConfig(store Store, config Config) error {
 		Family:              "gpt",
 		Modality:            "chat",
 		ContextWindow:       128000,
-		InputPriceUSDPer1M:  0.4,
-		OutputPriceUSDPer1M: 1.6,
+		InputPriceUSDPer1M:  2.88,
+		OutputPriceUSDPer1M: 11.52,
 		Status:              StatusActive,
 	})
 	store.AddModel(Model{
@@ -106,7 +106,7 @@ func SeedDemoDataWithConfig(store Store, config Config) error {
 		Family:                 "gpt",
 		Modality:               "embedding",
 		ContextWindow:          8192,
-		EmbeddingPriceUSDPer1M: 0.02,
+		EmbeddingPriceUSDPer1M: 0.144,
 		Status:                 StatusActive,
 	})
 
@@ -207,6 +207,11 @@ func seedDefaultModelCatalog(store Store, catalogFile string) error {
 	if err != nil {
 		return err
 	}
+	settings, err := loadBillingSettings(store)
+	if err != nil {
+		return err
+	}
+	models = modelCatalogInBillingBase(models, settings)
 	existingByName := make(map[string]Model)
 	for _, model := range store.ListModels() {
 		existingByName[model.Name] = model
@@ -282,6 +287,8 @@ func seedDefaultOrgResources(store Store) error {
 			"audit_retention":             "180d",
 			"dashboard_timezone":          "UTC",
 			"quota_timezone":              "UTC",
+			"billing_currency":            defaultBillingCurrency,
+			"usd_exchange_rate":           defaultBillingUSDExchangeRate,
 			"plugin_marketplace_url":      "",
 			"api_key_prefix":              DefaultAPIKeyPrefix,
 			"api_key_random_length":       DefaultAPIKeyRandomLength,
@@ -297,6 +304,9 @@ func seedDefaultOrgResources(store Store) error {
 		return err
 	}
 	if err := ensureProviderProxySettings(store); err != nil {
+		return err
+	}
+	if err := ensureBillingSettings(store); err != nil {
 		return err
 	}
 	seedResourceIfMissing(store, "identity-providers", AdminResource{

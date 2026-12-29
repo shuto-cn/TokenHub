@@ -41,7 +41,7 @@ func TestNativeRetrievalPricesRemainIndependent(t *testing.T) {
 	if cost, known := nativeRetrievalCost(provider, usage); !known || cost != 0.002 {
 		t.Fatalf("provider cost=%v known=%v", cost, known)
 	}
-	price := legacyMeteringPrice(provider, time.Now(), true)
+	price := legacyMeteringPrice(provider, time.Now(), true, "USD")
 	if got := shadowPrice(&price, usage, 0.002); got.Charge == nil || got.Charge.USD != "0.002000000000" {
 		t.Fatalf("evidence=%+v", got)
 	}

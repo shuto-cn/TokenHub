@@ -3,6 +3,7 @@ package server
 import (
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -151,6 +152,68 @@ func buildCatalogModel(seed modelCatalogSeed) (Model, error) {
 		Status:                 StatusActive,
 		Metadata:               metadata,
 	}, nil
+}
+
+var modelCatalogUSDMetadataKeys = []string{
+	"audio_price_usd_per_second",
+	"text_price_usd",
+	"search_unit_price_usd",
+}
+
+func catalogOptionalUSDPrice(value *float64) *float64 {
+	if value == nil {
+		return nil
+	}
+	converted := *value
+	return &converted
+}
+
+// modelCatalogInBillingBase converts USD-denominated catalog prices into the
+// configured accounting base before models are persisted.
+func modelCatalogInBillingBase(models []Model, settings billingSettings) []Model {
+	if settings.base() == "USD" {
+		return models
+	}
+	for i := range models {
+		model := &models[i]
+		model.InputPriceUSDPer1M = settings.fromUSDPrice(model.InputPriceUSDPer1M)
+		model.OutputPriceUSDPer1M = settings.fromUSDPrice(model.OutputPriceUSDPer1M)
+		model.CacheReadPriceUSDPer1M = settings.fromUSDPrice(model.CacheReadPriceUSDPer1M)
+		model.CacheWritePriceUSDPer1M = settings.fromUSDPrice(model.CacheWritePriceUSDPer1M)
+		model.CacheWrite5mPriceUSDPer1M = settings.fromUSDPrice(model.CacheWrite5mPriceUSDPer1M)
+		model.CacheWrite1hPriceUSDPer1M = settings.fromUSDPrice(model.CacheWrite1hPriceUSDPer1M)
+		model.EmbeddingPriceUSDPer1M = settings.fromUSDPrice(model.EmbeddingPriceUSDPer1M)
+		for index := range model.PricingPeriods {
+			period := &model.PricingPeriods[index]
+			for _, value := range []*float64{
+				period.InputPriceUSDPer1M,
+				period.OutputPriceUSDPer1M,
+				period.CacheReadPriceUSDPer1M,
+				period.CacheWritePriceUSDPer1M,
+				period.CacheWrite5mPriceUSDPer1M,
+				period.CacheWrite1hPriceUSDPer1M,
+			} {
+				if value != nil {
+					*value = settings.fromUSDPrice(*value)
+				}
+			}
+		}
+		if model.Metadata == nil {
+			continue
+		}
+		for _, key := range modelCatalogUSDMetadataKeys {
+			raw := strings.TrimSpace(model.Metadata[key])
+			if raw == "" {
+				continue
+			}
+			parsed, err := strconv.ParseFloat(raw, 64)
+			if err != nil {
+				continue
+			}
+			model.Metadata[key] = strconv.FormatFloat(settings.fromUSDPrice(parsed), 'f', -1, 64)
+		}
+	}
+	return models
 }
 
 func catalogOptionalPrice(value *float64) float64 {

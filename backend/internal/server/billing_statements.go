@@ -72,12 +72,12 @@ type statementResult struct {
 	UnknownCount           int                          `json:"unknown_count"`
 	IncompleteCount        int                          `json:"incomplete_count"`
 	EstimatedMarginUSD     *string                      `json:"estimated_margin_usd"`
+
+	billingBase            string
+	billingUSDExchangeRate string
 }
 
 func (q *statementQuery) window() (time.Time, time.Time, error) {
-	if err := q.validateDisplayCurrency(); err != nil {
-		return time.Time{}, time.Time{}, err
-	}
 	bad := func() (time.Time, time.Time, error) {
 		return time.Time{}, time.Time{}, NewHTTPError(400, "invalid_statement_query", "Select a valid side, time zone, date range (up to 93 days), and customer projects")
 	}
@@ -137,6 +137,15 @@ func (s *Server) handleBillingStatement(w http.ResponseWriter, r *http.Request) 
 		writeError(w, r, err)
 		return
 	}
+	settings, settingsErr := s.billingSettings()
+	if settingsErr != nil {
+		writeError(w, r, settingsErr)
+		return
+	}
+	if err := q.validateDisplayCurrency(settings.base()); err != nil {
+		writeError(w, r, err)
+		return
+	}
 	if _, _, err := q.window(); err != nil {
 		writeError(w, r, err)
 		return
@@ -158,11 +167,18 @@ func (s *Server) handleBillingStatement(w http.ResponseWriter, r *http.Request) 
 }
 
 func (s *GormStore) BillingStatement(ctx context.Context, q statementQuery) (statementResult, error) {
+	settings, err := s.billingSettings()
+	if err != nil {
+		return statementResult{}, err
+	}
+	if err := q.validateDisplayCurrency(settings.base()); err != nil {
+		return statementResult{}, err
+	}
 	from, to, err := q.window()
 	if err != nil {
 		return statementResult{}, err
 	}
-	out := statementResult{Query: q, GeneratedAt: time.Now().UTC(), From: from, To: to, TimeBasis: "request_admission", Rows: []statementRow{}, Totals: map[string]string{}}
+	out := statementResult{Query: q, GeneratedAt: time.Now().UTC(), From: from, To: to, TimeBasis: "request_admission", Rows: []statementRow{}, Totals: map[string]string{}, billingBase: settings.base(), billingUSDExchangeRate: settings.usdRate()}
 	if q.Side == "provider" {
 		out.TimeBasis = "upstream_attempt_start"
 	}

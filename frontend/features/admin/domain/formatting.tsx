@@ -4,6 +4,7 @@ import { configuredPriceFormValue } from "./configured-pricing";
 import { modelDisplayName } from "./model-display-name";
 import { imageCapabilityCapableResources, modelHasImageCapability, routeImageCapabilityProfile, findProvider, findProviderResource, modelRoutesFor, stringifyForm, stringifyValue } from "./entities";
 import { guardrailBlockedDiagnostic, languageLocale, tx } from "../i18n/runtime";
+import { billingMoneySymbol } from "./billing-base";
 import { type ModelCategoryDefinition, modelCategoryDefinitionsFromData, modelCategoryKeys, preferredModelCategories, preferredModelCategoriesFromData } from "./model-categories";
 import { pluginDetailRouteFromPath } from "./plugin-detail-route";
 
@@ -437,8 +438,9 @@ export function modelCapabilities(model: ProviderCatalogModel) {
 export function formatModelPrice(model: ProviderCatalogModel) {
   const input = model.input_price_usd_per_1m ?? 0;
   const output = model.output_price_usd_per_1m ?? 0;
-  if (!input && !output) return "$-";
-  return `$${formatMoney(input)}/$${formatMoney(output)}`;
+  const symbol = billingMoneySymbol();
+  if (!input && !output) return `${symbol}-`;
+  return `${symbol}${formatMoney(input)}/${symbol}${formatMoney(output)}`;
 }
 
 export function modelToForm(item: Model) {

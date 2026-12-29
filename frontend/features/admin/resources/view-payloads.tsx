@@ -22,6 +22,8 @@ export async function applyViewPayload(loaded: LoadedData, name: string, resp: R
     const overview = await resp.json();
     loaded.summary = { ...emptySummary(), ...overview.summary };
     loaded.summaryStatus = overview.summary_status ?? { state: "ready" };
+    loaded.billing_currency = overview.billing_currency;
+    loaded.usd_exchange_rate = overview.usd_exchange_rate;
     loaded.projects = overview.projects ?? [];
     loaded.providers = overview.providers ?? [];
     loaded.providerResources = overview.provider_resources ?? [];

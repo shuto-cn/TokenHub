@@ -316,8 +316,10 @@ models:
 		t.Fatalf("startup did not refresh non-price catalog fields: %+v", priced)
 	}
 	newModel := models["startup-new-model"]
-	if newModel.InputPriceUSDPer1M != 11 || newModel.CacheReadPriceUSDPer1M != 1.1 ||
-		newModel.OutputPriceUSDPer1M != 22 || newModel.EmbeddingPriceUSDPer1M != 2.2 {
+	if !equalFloatWithin(newModel.InputPriceUSDPer1M, 11*7.2) ||
+		!equalFloatWithin(newModel.CacheReadPriceUSDPer1M, 1.1*7.2) ||
+		!equalFloatWithin(newModel.OutputPriceUSDPer1M, 22*7.2) ||
+		!equalFloatWithin(newModel.EmbeddingPriceUSDPer1M, 2.2*7.2) {
 		t.Fatalf("new catalog model did not use catalog prices: %+v", newModel)
 	}
 }
