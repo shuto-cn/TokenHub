@@ -19,7 +19,7 @@ import (
 )
 
 const (
-	DefaultAppVersion = "0.11.0"
+	DefaultAppVersion = "0.11.0-c.2"
 
 	defaultBuildType         = "source"
 	releaseBuildType         = "release"
