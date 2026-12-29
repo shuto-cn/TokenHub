@@ -85,6 +85,7 @@ export function RouteStrategyView({
   onDelete,
   onReorder,
   onSavePolicy,
+  onDeleteModel,
 }: {
   config: ResourceConfig<ModelRoute>;
   data: AppData;
@@ -99,6 +100,7 @@ export function RouteStrategyView({
   onDelete: (item: ModelRoute) => void;
   onReorder: (model: Model, routes: ModelRoute[]) => void;
   onSavePolicy: (model: Model, policy: ModelRoutePolicy) => void;
+  onDeleteModel: (model: Model) => void;
 }) {
   const [category, setCategory] = useState("all");
   const [scope, setScope] = useState<"configured" | "all">(initialQuery ? "all" : "configured");
@@ -203,7 +205,7 @@ export function RouteStrategyView({
           {filtered.length === 0 ? (
             <div className="empty model-catalog-empty">{tx("没有匹配的模型路由")}</div>
           ) : (
-            <RouteSummaryTable models={filtered} data={data} loading={loading} onConfigure={(model) => { onClearError?.(); setSelectedModelName(model.name); }} />
+            <RouteSummaryTable models={filtered} data={data} loading={loading} onConfigure={(model) => { onClearError?.(); setSelectedModelName(model.name); }} onDeleteModel={onDeleteModel} />
           )}
       </div>
       {selectedModel ? (
@@ -216,6 +218,7 @@ export function RouteStrategyView({
           onClose={() => setSelectedModelName("")}
           onSelect={(model) => { onClearError?.(); setSelectedModelName(model.name); }}
           onCreate={() => onCreate(selectedModel)}
+          onDeleteModel={onDeleteModel}
         >
           {({ onDirtyChange, guard, revision }) => {
             const routes = modelRoutesFor(selectedModel, data);

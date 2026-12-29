@@ -7,7 +7,8 @@
 .route-summary-table td { padding: 18px 16px; border-top: 1px solid var(--border); font-size: 13px; vertical-align: middle; }
 .route-summary-table td:first-child { width: 26%; overflow-wrap: anywhere; }
 .route-summary-table td:nth-child(3) { max-width: 280px; overflow-wrap: anywhere; }
-.route-summary-table td:last-child { width: 100px; }
+.route-summary-table td:last-child { width: 200px; }
+.route-summary-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .route-summary-table small { display: block; color: var(--muted); font-size: 11px; margin-top: 6px; }
 .route-summary-table .route-summary-warning { color: var(--warn); }
 .route-summary-table .secondary-button { white-space: nowrap; }
@@ -21,6 +22,7 @@
 .route-configuration-toolbar label { display: grid; gap: 6px; min-width: 0; font-size: 12px; color: var(--muted); }
 .route-configuration-toolbar select { width: min(420px, 100%); min-height: 36px; border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; background: var(--surface); color: var(--ink); }
 .route-configuration-toolbar .secondary-button { flex-shrink: 0; }
+.route-configuration-toolbar-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; flex-shrink: 0; }
 .route-configuration-body { min-height: 0; overflow: auto; padding: 0 24px 24px; overscroll-behavior: contain; }
 .route-configuration-body .route-strategy-tabs { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); overflow: visible; }
 .route-configuration-body .route-strategy-tab { min-width: 0; padding: 8px 4px; white-space: normal; }

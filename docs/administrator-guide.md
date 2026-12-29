@@ -44,6 +44,7 @@ On **Model Directory**, **New Model** is the primary action. Choose a catalog te
 Expand **Advanced model settings** to adjust optional cache-write prices, including the five-minute and one-hour variants, or time-based pricing periods. Template values, including explicit zero prices, remain part of the saved model while these fields are collapsed.
 
 **Routing Policies** lists one summary per external model and defaults to configured models. Open **Configure** to edit one model's policy in a dialog. All seven strategies remain available, together with per-route resource bindings, project scope, and plugin fields. Mixed strategies are identified explicitly. Failed saves preserve the draft; leaving an edited policy asks before discarding it. Deleting the last route keeps that model's dialog open with an empty state, so you can add a replacement route or close it explicitly. Quality and cost strategies use administrator-maintained scores, not automatic model benchmarks or current market prices.
+The dialog and each summary row also provide **Delete model**, which removes the external model record and all of its routes after confirmation. This is the way to remove a model left behind after its Provider was deleted.
 
 If an existing route uses a strategy the editor does not recognize, its stored identifier is shown and saving remains disabled until you explicitly choose a supported strategy. Opening the editor alone does not replace the saved strategy.
 

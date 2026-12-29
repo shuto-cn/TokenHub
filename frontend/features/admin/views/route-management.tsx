@@ -1,4 +1,4 @@
-import { Plus, Settings2, X } from "lucide-react";
+import { Plus, Settings2, Trash2, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import type { AppData, Model } from "../core/types";
 import { modelRoutesFor, routeProjectScopeSummary } from "../domain/entities";
@@ -8,11 +8,12 @@ import { countRatioWithUnit, formatLocaleNumber, formatTranslationTemplate, tx }
 import { useModalFocus } from "../shared/modal-focus";
 import { ConfirmDialog, StatusPill } from "../shared/ui";
 
-export function RouteSummaryTable({ models, data, loading, onConfigure }: {
+export function RouteSummaryTable({ models, data, loading, onConfigure, onDeleteModel }: {
   models: Model[];
   data: AppData;
   loading: boolean;
   onConfigure: (model: Model) => void;
+  onDeleteModel: (model: Model) => void;
 }) {
   return (
     <div className="route-summary-scroll">
@@ -30,7 +31,10 @@ export function RouteSummaryTable({ models, data, loading, onConfigure }: {
               <td data-label={tx("路由方式")}>{routeSummaryStrategy(routes)}</td>
               <td data-label={tx("模型来源")}><span title={sources.join(", ")}>{sources.slice(0, 2).join(", ") || "—"}{sources.length > 2 ? ` +${formatLocaleNumber(sources.length - 2)}` : ""}</span><small>{countRatioWithUnit(active, routes.length, "条启用线路", "active route", "件の有効ルート")}</small>{restricted.length ? <small title={restricted.map((route) => routeProjectScopeSummary(route, data)).join("; ")}>{tx("含项目范围限制")}</small> : null}</td>
               <td><StatusPill status={active && model.status === "active" ? "active" : "disabled"} label={!routes.length ? tx("未配置") : active && model.status === "active" ? tx("已启用") : tx("已停用")} />{active > 0 && model.status === "active" && (runtime === "unavailable" || runtime === "degraded") ? <small className="route-summary-warning">{tx(runtime === "degraded" ? "部分线路异常" : "线路需检查")}</small> : null}</td>
-              <td><button aria-label={formatTranslationTemplate(tx("配置路由：{model}"), { model: model.name })} className="secondary-button" disabled={loading} onClick={() => onConfigure(model)} type="button"><Settings2 size={14} />{tx("配置")}</button></td>
+              <td><div className="route-summary-actions">
+                <button aria-label={formatTranslationTemplate(tx("配置路由：{model}"), { model: model.name })} className="secondary-button" disabled={loading} onClick={() => onConfigure(model)} type="button"><Settings2 size={14} />{tx("配置")}</button>
+                <button aria-label={formatTranslationTemplate(tx("删除模型：{model}"), { model: model.name })} className="danger-button" disabled={loading} onClick={() => onDeleteModel(model)} type="button"><Trash2 size={14} />{tx("删除")}</button>
+              </div></td>
             </tr>
           );
         })}</tbody>
@@ -39,7 +43,7 @@ export function RouteSummaryTable({ models, data, loading, onConfigure }: {
   );
 }
 
-export function RouteConfigurationDialog({ model, models, loading, error, onClose, onSelect, onCreate, children }: {
+export function RouteConfigurationDialog({ model, models, loading, error, onClose, onSelect, onCreate, onDeleteModel, children }: {
   model: Model;
   models: Model[];
   loading: boolean;
@@ -47,6 +51,7 @@ export function RouteConfigurationDialog({ model, models, loading, error, onClos
   onClose: () => void;
   onSelect: (model: Model) => void;
   onCreate: () => void;
+  onDeleteModel: (model: Model) => void;
   children: (controls: { onDirtyChange: (dirty: boolean) => void; guard: (action: () => void) => void; revision: number }) => ReactNode;
 }) {
   const [dirty, setDirty] = useState(false);
@@ -68,7 +73,10 @@ export function RouteConfigurationDialog({ model, models, loading, error, onClos
           </header>
           <div className="route-configuration-toolbar">
             <label>{tx("对外模型")}<select aria-label={tx("切换路由模型")} value={model.name} disabled={loading} onChange={(event) => { const next = models.find((item) => item.name === event.target.value); if (next) guard(() => onSelect(next)); }}>{models.map((item) => <option key={item.name} value={item.name}>{item.name}</option>)}</select></label>
-            <button className="secondary-button" disabled={loading} onClick={() => guard(onCreate)} type="button"><Plus size={15} />{tx("添加线路")}</button>
+            <div className="route-configuration-toolbar-actions">
+              <button className="secondary-button" disabled={loading} onClick={() => guard(onCreate)} type="button"><Plus size={15} />{tx("添加线路")}</button>
+              <button className="danger-button" disabled={loading} onClick={() => onDeleteModel(model)} type="button"><Trash2 size={15} />{tx("删除模型")}</button>
+            </div>
           </div>
           {error ? <p className="route-configuration-error" role="alert">{error}</p> : null}
           <div className="route-configuration-body">{children({ onDirtyChange: setDirty, guard, revision })}</div>

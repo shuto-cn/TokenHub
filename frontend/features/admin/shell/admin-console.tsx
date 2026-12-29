@@ -1053,6 +1053,7 @@ export function AdminConsole({ defaultBaseURL }: { defaultBaseURL: string }) {
               onDelete={(route) => setConfirmDelete({ config: activeConfig, item: route })}
               onReorder={(model, routes) => void reorderModelRoutes(model, routes)}
               onSavePolicy={(model, policy) => void saveModelRoutingPolicy(model, policy)}
+              onDeleteModel={(model) => { const config = resourceConfigFor("models"); if (config) setConfirmDelete({ config, item: model }); }}
             />
           ) : activeView === "models" && activeConfig ? (
             <ModelDirectoryView

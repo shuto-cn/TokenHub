@@ -11,6 +11,7 @@ const providerModel: ProviderModel = { id: "pm_ui_route", provider_id: provider.
 function installRouteFixtures(api: MockAPI) {
   const overview = shellResponses().get("GET /api/admin/overview") as Record<string, unknown>;
   api.replaceResponse("GET", "/api/admin/overview", { ...overview, providers: [provider], models: [model, unmapped] });
+  api.replaceResponse("GET", "/api/admin/models", { data: [unmapped, model] });
   api.replaceResponse("GET", "/api/admin/provider-models", { data: [providerModel] });
   api.respond("GET", "/api/admin/providers", { data: [provider] });
   api.respond("GET", "/api/admin/routing-rules", { data: [route] });
@@ -148,6 +149,39 @@ test("route-management last-route-deletion", async ({ page, api }, testInfo) => 
   } finally {
     release();
   }
+});
+
+test("route-management deletes-orphaned-model", async ({ page, api }) => {
+  installRouteFixtures(api);
+  const overview = shellResponses().get("GET /api/admin/overview") as Record<string, unknown>;
+  api.define("DELETE", `/api/admin/models/${unmapped.name}`, () => {
+    api.replaceResponse("GET", "/api/admin/models", { data: [model] });
+    api.replaceResponse("GET", "/api/admin/overview", { ...overview, providers: [provider], models: [model] });
+    return { status: 204, json: null };
+  });
+  api.define("DELETE", `/api/admin/models/${model.name}`, () => {
+    api.replaceResponse("GET", "/api/admin/models", { data: [] });
+    api.replaceResponse("GET", "/api/admin/routing-rules", { data: [] });
+    api.replaceResponse("GET", "/api/admin/overview", { ...overview, providers: [provider], models: [] });
+    return { status: 204, json: null };
+  });
+  await page.goto("/routes");
+  await page.getByRole("tab", { name: /全部模型/ }).click();
+  const orphanRow = page.getByRole("row").filter({ hasText: unmapped.name });
+  await orphanRow.getByRole("button", { name: `删除模型：${unmapped.name}`, exact: true }).click();
+  const rowConfirmation = page.getByRole("dialog", { name: "确认删除", exact: true });
+  await rowConfirmation.getByRole("button", { name: "删除", exact: true }).click();
+  await expect(rowConfirmation).toHaveCount(0);
+  await expect(page.getByRole("row").filter({ hasText: unmapped.name })).toHaveCount(0);
+
+  await page.getByRole("button", { name: `配置路由：${model.name}`, exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "配置模型路由", exact: true });
+  await dialog.getByRole("button", { name: "删除模型", exact: true }).click();
+  const dialogConfirmation = page.getByRole("dialog", { name: "确认删除", exact: true });
+  await dialogConfirmation.getByRole("button", { name: "删除", exact: true }).click();
+  await expect(dialogConfirmation).toHaveCount(0);
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole("row").filter({ hasText: model.name })).toHaveCount(0);
 });
 
 for (const state of ["unknown-desktop", "unknown-mobile", "mixed-known-unknown"] as const) {

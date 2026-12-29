@@ -16,7 +16,7 @@ function NestedHarness({ loading = false, error = "" }: { loading?: boolean; err
   const [childOpen, setChildOpen] = useState(false);
   return <>
     <button type="button">Background action</button>
-    {routeOpen ? <RouteConfigurationDialog model={model} models={[model]} loading={false} onClose={() => setRouteOpen(false)} onSelect={vi.fn()} onCreate={() => setChildOpen(true)}>{() => <button type="button" onClick={() => setChildOpen(true)}>Edit test route</button>}</RouteConfigurationDialog> : null}
+    {routeOpen ? <RouteConfigurationDialog model={model} models={[model]} loading={false} onClose={() => setRouteOpen(false)} onSelect={vi.fn()} onCreate={() => setChildOpen(true)} onDeleteModel={vi.fn()}>{() => <button type="button" onClick={() => setChildOpen(true)}>Edit test route</button>}</RouteConfigurationDialog> : null}
     {childOpen ? <EditModal state={{ config: routeConfig(), item: route }} data={emptyData()} api={{ baseURL: "http://localhost:8080", adminToken: "synthetic" }} loading={loading} submitError={error} onClose={() => setChildOpen(false)} onSave={vi.fn()} /> : null}
   </>;
 }

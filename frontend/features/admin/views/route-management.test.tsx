@@ -10,7 +10,7 @@ const routes: ModelRoute[] = [0, 1].map((index) => ({ id: `route-${index}`, mode
 const data: AppData = { ...emptyData(), models, routes };
 
 function props(currentData = data) {
-  return { config: routeConfig(), data: currentData, loading: false, onClearError: vi.fn(), onCreate: vi.fn(), onOpenModels: vi.fn(), onOpenProviders: vi.fn(), onEdit: vi.fn(), onDelete: vi.fn(), onReorder: vi.fn(), onSavePolicy: vi.fn() };
+  return { config: routeConfig(), data: currentData, loading: false, onClearError: vi.fn(), onCreate: vi.fn(), onOpenModels: vi.fn(), onOpenProviders: vi.fn(), onEdit: vi.fn(), onDelete: vi.fn(), onReorder: vi.fn(), onSavePolicy: vi.fn(), onDeleteModel: vi.fn() };
 }
 
 function openEditor() {
@@ -51,6 +51,19 @@ describe("Route management", () => {
     expect(within(dialog).getByText("该统一模型还没有 Provider 线路")).toBeVisible();
     fireEvent.click(within(dialog).getByRole("button", { name: "添加线路" }));
     expect(callbacks.onCreate).toHaveBeenCalledWith(models[1]);
+  });
+
+  it("deletes an external model from the summary row and the configuration dialog", () => {
+    const callbacks = props();
+    render(<RouteStrategyView {...callbacks} />);
+    const dialog = openEditor();
+    fireEvent.click(within(dialog).getByRole("button", { name: "删除模型" }));
+    expect(callbacks.onDeleteModel).toHaveBeenCalledWith(models[0]);
+    fireEvent.click(within(dialog).getByRole("button", { name: "关闭" }));
+    fireEvent.click(screen.getByRole("tab", { name: /全部模型/ }));
+    const row = screen.getByRole("row", { name: new RegExp(models[1].name) });
+    fireEvent.click(within(row).getByRole("button", { name: `删除模型：${models[1].name}` }));
+    expect(callbacks.onDeleteModel).toHaveBeenLastCalledWith(models[1]);
   });
 
   it("keeps a deep-linked unrouted model available when there are no routes", () => {

@@ -25,7 +25,7 @@ describe.each(locales)("Routing terminology in $language", ({ language, configur
     const label = labels[strategies.indexOf(strategy)];
     const routes = [{ ...route, strategy }];
     const data = { ...emptyData(), models: [model], routes };
-    render(<RouteStrategyView config={routeConfig()} data={data} loading={false} onCreate={vi.fn()} onOpenModels={vi.fn()} onOpenProviders={vi.fn()} onEdit={vi.fn()} onDelete={vi.fn()} onReorder={vi.fn()} onSavePolicy={vi.fn()} />);
+    render(<RouteStrategyView config={routeConfig()} data={data} loading={false} onCreate={vi.fn()} onOpenModels={vi.fn()} onOpenProviders={vi.fn()} onEdit={vi.fn()} onDelete={vi.fn()} onReorder={vi.fn()} onSavePolicy={vi.fn()} onDeleteModel={vi.fn()} />);
     expect(screen.getByRole("cell", { name: label })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: configure }));
     expect(within(screen.getByRole("dialog")).getByRole("tab", { name: label })).toHaveAttribute("aria-selected", "true");
@@ -46,7 +46,7 @@ it.each(["balanced", "priority_weighted"] as const)("requires explicit selection
   const unknown = { ...route, strategy: "future-strategy", weight: 75, quality_score: 80, cost_score: 60 };
   const data = { ...emptyData(), models: [model], routes: [unknown] };
   const save = vi.fn();
-  render(<RouteStrategyView config={routeConfig()} data={data} loading={false} onCreate={vi.fn()} onOpenModels={vi.fn()} onOpenProviders={vi.fn()} onEdit={vi.fn()} onDelete={vi.fn()} onReorder={vi.fn()} onSavePolicy={save} />);
+  render(<RouteStrategyView config={routeConfig()} data={data} loading={false} onCreate={vi.fn()} onOpenModels={vi.fn()} onOpenProviders={vi.fn()} onEdit={vi.fn()} onDelete={vi.fn()} onReorder={vi.fn()} onSavePolicy={save} onDeleteModel={vi.fn()} />);
   fireEvent.click(screen.getByRole("button", { name: "配置路由：test-model" }));
   const dialog = screen.getByRole("dialog");
   expect(within(dialog).getByText("此模型包含未知路由策略：future-strategy。请选择受支持的策略后再保存。")).toBeVisible();
@@ -70,7 +70,7 @@ it.each(["balanced", "jev"])("keeps mixed %s and unknown strategies unselected u
   setActiveLanguage("zh-CN");
   const routes = [{ ...route, strategy }, { ...route, id: "unknown", strategy: "future-strategy" }, { ...route, id: "unknown-two", strategy: "another-strategy" }];
   const data = { ...emptyData(), models: [model], routes };
-  render(<RouteStrategyView config={routeConfig()} data={data} loading={false} onCreate={vi.fn()} onOpenModels={vi.fn()} onOpenProviders={vi.fn()} onEdit={vi.fn()} onDelete={vi.fn()} onReorder={vi.fn()} onSavePolicy={vi.fn()} />);
+  render(<RouteStrategyView config={routeConfig()} data={data} loading={false} onCreate={vi.fn()} onOpenModels={vi.fn()} onOpenProviders={vi.fn()} onEdit={vi.fn()} onDelete={vi.fn()} onReorder={vi.fn()} onSavePolicy={vi.fn()} onDeleteModel={vi.fn()} />);
   fireEvent.click(screen.getByRole("button", { name: "配置路由：test-model" }));
   const dialog = within(screen.getByRole("dialog"));
   expect(dialog.getByText("当前 Provider 线路策略不一致，应用后将统一为所选模型策略。")).toBeVisible();
